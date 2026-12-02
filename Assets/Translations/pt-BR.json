@@ -3,5 +3,22 @@
   "start_button": "Iniciar",
   "options": "Opções",
   "credits": "Créditos",
-  "exit": "Sair"
+  "exit": "Sair",
+  "save": "Salvar",
+  "load": "Carregar",
+  "settings": "Configurações",
+  "menu": "Menu",
+  "file": "Arquivo",
+  "edit": "Editar",
+  "back": "Voltar",
+  "next": "Próximo",
+  "ok": "Sim",
+  "cancel": "Cancelar",
+  "delete": "Excluir",
+  "apply": "Aplicar",
+  "close": "Fechar",
+  "about": "Sobre",
+  "help": "Ajuda",
+  "version": "Versão",
+  "game": "Jogo"
 }
