@@ -20,5 +20,9 @@
   "about": "Sobre",
   "help": "Ajuda",
   "version": "Versão",
-  "game": "Jogo"
+  "game": "Jogo",
+  "confirm_quit": "Deseja realmente sair?",
+  "unsaved_changes": "Você tem alterações não salvas. Deseja salvar?",
+  "save_success": "Jogo salvo com sucesso.",
+  "save_failed": "Falha ao salvar o jogo."
 }
