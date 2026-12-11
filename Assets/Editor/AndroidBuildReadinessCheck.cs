@@ -34,6 +34,7 @@ public static class AndroidBuildReadinessCheck
     {
       limitations.AppendLine("Monaco/CEF is unavailable; Android uses the built-in code editor.");
     }
+    limitations.AppendLine("Touch controls currently cover play mode only; build-mode editing is not adapted yet.");
 
     details.AppendLine("Android build readiness check");
     if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) == 0)

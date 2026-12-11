@@ -142,6 +142,7 @@ public class NavigationControls : MonoBehaviour, PlayerBody.ControllerInput
     cameraViewController = isometricCameraViewController;
 
     LoadCameraSettings();
+    AndroidTouchControls.Install(this, userMain, inputControl);
   }
 
   void LoadCameraSettings()

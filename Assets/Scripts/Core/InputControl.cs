@@ -188,6 +188,62 @@ public class InputControl : MonoBehaviour
   };
 
   HashSet<KeyCode> overlappingKeycodes = new HashSet<KeyCode>();
+  Vector2 touchMove;
+  Vector2 touchLookDelta;
+  int touchLookFrame = -1;
+  readonly HashSet<string> touchButtonsHeld = new HashSet<string>();
+  readonly Dictionary<string, int> touchButtonDownFrames = new Dictionary<string, int>();
+  readonly Dictionary<string, int> touchButtonUpFrames = new Dictionary<string, int>();
+
+  public void SetTouchMove(Vector2 value)
+  {
+    touchMove = Vector2.ClampMagnitude(value, 1f);
+  }
+
+  public void AddTouchLookDelta(Vector2 value)
+  {
+    touchLookDelta += value;
+    touchLookFrame = Time.frameCount;
+  }
+
+  public void SetTouchButton(string action, bool held)
+  {
+    bool wasHeld = touchButtonsHeld.Contains(action);
+    if (held == wasHeld) return;
+    if (held)
+    {
+      touchButtonsHeld.Add(action);
+      touchButtonDownFrames[action] = Time.frameCount + 1;
+    }
+    else
+    {
+      touchButtonsHeld.Remove(action);
+      touchButtonUpFrames[action] = Time.frameCount + 1;
+    }
+  }
+
+  public void ClearTouchInput()
+  {
+    touchMove = Vector2.zero;
+    touchLookDelta = Vector2.zero;
+    touchLookFrame = -1;
+    touchButtonDownFrames.Clear();
+    touchButtonUpFrames.Clear();
+    foreach (string action in touchButtonsHeld)
+      touchButtonUpFrames[action] = Time.frameCount + 1;
+    touchButtonsHeld.Clear();
+  }
+
+  bool TouchButtonDown(string action)
+  {
+    return touchButtonDownFrames.TryGetValue(action, out int frame) && frame == Time.frameCount;
+  }
+
+  bool TouchButtonUp(string action)
+  {
+    return touchButtonUpFrames.TryGetValue(action, out int frame) && frame == Time.frameCount;
+  }
+
   public void Setup()
   {
     //see which keys have nones that matter
@@ -277,6 +333,7 @@ public class InputControl : MonoBehaviour
     ActionMap map = actions[action];
     return (Input.GetKey(map.keyCode) && ModKeyHeld(map.keyCode, map.modKeyCode)) ||
       (Input.GetKey(map.keyCodeAlt) && ModKeyHeld(map.keyCodeAlt, map.modKeyCodeAlt)) ||
+      touchButtonsHeld.Contains(action) ||
       GetGamepadButton(action, ButtonQuery.Held);
   }
 
@@ -287,6 +344,7 @@ public class InputControl : MonoBehaviour
     ActionMap map = actions[action];
     return (Input.GetKeyDown(map.keyCode) && ModKeyHeld(map.keyCode, map.modKeyCode)) ||
       (Input.GetKeyDown(map.keyCodeAlt) && ModKeyHeld(map.keyCodeAlt, map.modKeyCodeAlt)) ||
+      TouchButtonDown(action) ||
       GetGamepadButton(action, ButtonQuery.PressedThisFrame);
   }
 
@@ -297,27 +355,33 @@ public class InputControl : MonoBehaviour
     ActionMap map = actions[action];
     return (Input.GetKeyUp(map.keyCode) && ModKeyHeld(map.keyCode, map.modKeyCode)) ||
       (Input.GetKeyUp(map.keyCodeAlt) && ModKeyHeld(map.keyCodeAlt, map.modKeyCodeAlt)) ||
+      TouchButtonUp(action) ||
       GetGamepadButton(action, ButtonQuery.ReleasedThisFrame);
   }
   public Vector3 GetMoveAxes()
   {
-    float moveX = Input.GetAxis("Move X");
     float moveY = Input.GetAxis("Move Y");
-    float moveZ = Input.GetAxis("Move Z");
+    Vector2 move = new Vector2(Input.GetAxis("Move X"), Input.GetAxis("Move Z"));
     Gamepad gamepad = Gamepad.current;
-    if (gamepad == null) return new Vector3(moveX, moveY, moveZ);
-
-    Vector2 move = new Vector2(moveX, moveZ);
-    Vector2 stick = gamepad.leftStick.ReadValue();
-    if (stick != Vector2.zero)
+    if (gamepad != null)
     {
-      move += stick;
-      if (move.sqrMagnitude > 1f) move.Normalize();
+      Vector2 stick = gamepad.leftStick.ReadValue();
+      if (stick != Vector2.zero)
+      {
+        move += stick;
+        if (move.sqrMagnitude > 1f) move.Normalize();
+      }
+
+      float vertical = TriggerAxis(gamepad.rightTrigger.ReadValue()) -
+        TriggerAxis(gamepad.leftTrigger.ReadValue());
+      if (vertical != 0f) moveY = Mathf.Clamp(moveY + vertical, -1f, 1f);
     }
 
-    float vertical = TriggerAxis(gamepad.rightTrigger.ReadValue()) -
-      TriggerAxis(gamepad.leftTrigger.ReadValue());
-    if (vertical != 0f) moveY = Mathf.Clamp(moveY + vertical, -1f, 1f);
+    if (touchMove != Vector2.zero)
+    {
+      move += touchMove;
+      if (move.sqrMagnitude > 1f) move.Normalize();
+    }
     return new Vector3(move.x, moveY, move.y);
   }
 
@@ -394,6 +458,7 @@ public class InputControl : MonoBehaviour
     Vector2 lookAxes = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
     Gamepad gamepad = Gamepad.current;
     if (gamepad != null) lookAxes += gamepad.rightStick.ReadValue();
+    if (touchLookFrame == Time.frameCount) lookAxes += touchLookDelta * 0.01f;
     return new Vector2(
       lookAxes.x * userMain.playerOptions.mouseLookSensitivity,
       invertMod * userMain.playerOptions.mouseLookSensitivity * lookAxes.y);
