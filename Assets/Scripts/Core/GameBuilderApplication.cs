@@ -57,6 +57,7 @@ public class GameBuilderApplication
 
   static void RestoreDisplaySettings()
   {
+#if !UNITY_ANDROID
     string json = PlayerPrefs.GetString("GBDisplaySettings", "");
     if (json.IsNullOrEmpty())
     {
@@ -66,15 +67,17 @@ public class GameBuilderApplication
     var settings = JsonUtility.FromJson<DisplaySettings>(json);
     settings.Apply();
     Util.Log($"Restored display settings: " + JsonUtility.ToJson(settings));
+#endif
   }
-
   public static void SaveDisplaySettings()
   {
+#if !UNITY_ANDROID
     var settings = new DisplaySettings();
     settings.Capture();
     string json = JsonUtility.ToJson(settings);
     PlayerPrefs.SetString("GBDisplaySettings", json);
     PlayerPrefs.Save();
+#endif
   }
 
   // Bleh sorry.

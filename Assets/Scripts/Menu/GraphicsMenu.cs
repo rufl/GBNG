@@ -63,7 +63,15 @@ public class GraphicsMenu : MonoBehaviour
       qualityToggles[i].onValueChanged.AddListener((on) => { if (on) UpdateQualitySetting(index); });
     }
 
-    SetupResolutionList();
+    if (Application.platform == RuntimePlatform.Android)
+    {
+      fullscreenToggleButton.gameObject.SetActive(false);
+      resolutionItemTemplate.gameObject.SetActive(false);
+    }
+    else
+    {
+      SetupResolutionList();
+    }
   }
 
   private void UpdateQualitySetting(int index)
@@ -94,6 +102,7 @@ public class GraphicsMenu : MonoBehaviour
 
   private void UpdateResolution(Resolution resolution)
   {
+    if (Application.platform == RuntimePlatform.Android) return;
     Screen.SetResolution(resolution.width, resolution.height, Screen.fullScreenMode, resolution.refreshRate);
     GameBuilderApplication.SaveDisplaySettings();
   }
@@ -126,6 +135,7 @@ public class GraphicsMenu : MonoBehaviour
 
   public void ToggleFullscreen()
   {
+    if (Application.platform == RuntimePlatform.Android) return;
     if (Screen.fullScreenMode == FullScreenMode.Windowed)
     {
       // Always try for exclusive - it's A LOT faster on laptops.
