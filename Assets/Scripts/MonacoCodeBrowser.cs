@@ -115,6 +115,10 @@ public sealed class MonacoCodeBrowser : MonoBehaviour, ICodeBrowser, ISystemSour
 
   private void Update()
   {
+#if UNITY_ANDROID
+    if (!usingFallback)
+      SwitchToFallback("The Monaco/CEF browser is not available on Android; using the built-in editor.");
+#else
     if (fallbackRequested)
     {
       fallbackRequested = false;
@@ -157,6 +161,7 @@ public sealed class MonacoCodeBrowser : MonoBehaviour, ICodeBrowser, ISystemSour
 
 
     UpdateKeyboardFocus();
+#endif
   }
 
   private void TryStartWebView(int width, int height)

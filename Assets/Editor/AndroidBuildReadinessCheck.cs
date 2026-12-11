@@ -14,6 +14,7 @@ public static class AndroidBuildReadinessCheck
   static void CheckBuildReadiness()
   {
     var blockers = new StringBuilder();
+    var limitations = new StringBuilder();
     var details = new StringBuilder();
     PluginImporter v8Importer = AssetImporter.GetAtPath(V8PluginPath) as PluginImporter;
 
@@ -31,7 +32,7 @@ public static class AndroidBuildReadinessCheck
     string manifest = File.ReadAllText(manifestPath);
     if (manifest.Contains(CefPackage) || manifest.Contains(LinuxCefPackage) || manifest.Contains(WindowsCefPackage))
     {
-      blockers.AppendLine("The configured Monaco browser uses desktop CEF packages; no Android CEF engine is declared.");
+      limitations.AppendLine("Monaco/CEF is unavailable; Android uses the built-in code editor.");
     }
 
     details.AppendLine("Android build readiness check");
@@ -43,18 +44,25 @@ public static class AndroidBuildReadinessCheck
     {
       details.AppendLine("ARM64 target is enabled.");
     }
+    if (blockers.Length > 0)
+    {
+      details.AppendLine("Blocking dependencies:");
+      details.Append(blockers);
+    }
+    if (limitations.Length > 0)
+    {
+      details.AppendLine("Feature limitations:");
+      details.Append(limitations);
+    }
     if (blockers.Length == 0)
     {
-      details.AppendLine("No V8 or CEF blockers were detected by this check.");
       Debug.Log(details.ToString());
-      EditorUtility.DisplayDialog("Android build readiness", details.ToString(), "OK");
-      return;
     }
-
-    details.AppendLine("Blocking dependencies:");
-    details.Append(blockers);
-    details.AppendLine("Do not treat an APK build as a functional Android editor until these native dependencies are provided and tested on ARM64.");
-    Debug.LogError(details.ToString());
+    else
+    {
+      details.AppendLine("Do not treat an APK build as a functional Android editor until blocking runtime dependencies are provided and tested on ARM64.");
+      Debug.LogError(details.ToString());
+    }
     EditorUtility.DisplayDialog("Android build readiness", details.ToString(), "OK");
   }
 }
