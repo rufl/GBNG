@@ -78,7 +78,7 @@ public class DynamicPopup : MonoBehaviour
   {
     if (IsOpen() && currentPopup != null)
     {
-      popupMessageUI.textField.text = currentPopup.getMessage();
+      popupMessageUI.textField.text = Localization.Text(currentPopup.getMessage());
 
       if (currentPopup.keepShowing != null && currentPopup.keepShowing() == false)
       {
@@ -180,7 +180,7 @@ public class DynamicPopup : MonoBehaviour
       }
 
       // Immediately set text to avoid flicker.
-      popupMessageUI.textField.text = currentPopup.getMessage();
+      popupMessageUI.textField.text = Localization.Text(currentPopup.getMessage());
 
       transform.SetAsLastSibling();
       containerObject.SetActive(true);

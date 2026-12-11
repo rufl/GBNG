@@ -48,7 +48,7 @@ public class PopupButton : MonoBehaviour
 
   void Update()
   {
-    this.labelText.text = param.getLabel();
+    this.labelText.text = Localization.Text(param.getLabel());
   }
 
   void OnButtonClick()

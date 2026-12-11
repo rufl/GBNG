@@ -64,6 +64,7 @@ public class GraphicsMenu : MonoBehaviour
     }
 
     SetupResolutionList();
+    LocalizedUI.Bind(gameObject);
   }
 
   private void UpdateQualitySetting(int index)
@@ -101,12 +102,12 @@ public class GraphicsMenu : MonoBehaviour
   void Update()
   {
     // motionBlurToggle.isOn = GetMotionBlur();
-    fullscreenToggleButtonText.text = Screen.fullScreen ? SET_TO_WINDOWED : SET_TO_FULLSCREEN;
+    fullscreenToggleButtonText.text = Localization.Text(Screen.fullScreen ? SET_TO_WINDOWED : SET_TO_FULLSCREEN);
 
     // int qualityIndex = QualitySettings.GetQualityLevel();
     qualityToggles[QualitySettings.GetQualityLevel()].isOn = true;
 
-    currentResolution.text = "Current: " + Screen.width + " x " + Screen.height;
+    currentResolution.text = Localization.Text("Current: ") + Screen.width + " x " + Screen.height;
   }
 
   public void Open()
