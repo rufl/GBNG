@@ -35,6 +35,7 @@ public static class AndroidBuildReadinessCheck
       limitations.AppendLine("Monaco/CEF is unavailable; Android uses the built-in code editor.");
     }
     limitations.AppendLine("Android editing supports single-finger selection and two-finger camera pan/pinch; validate gestures on ARM64 devices.");
+    limitations.AppendLine("Android does not have a configured Assimp native library; Assimp-based local model imports will produce missing-asset placeholders.");
 
     details.AppendLine("Android build readiness check");
     if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) == 0)
