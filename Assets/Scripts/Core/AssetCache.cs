@@ -342,7 +342,17 @@ public class AssetCache : MonoBehaviour
         return;
       }
 
-      string nativePath = GetAssimpNativePath();
+      string nativePath;
+#if UNITY_ANDROID && !UNITY_EDITOR
+      // libassimp.so ships as an Android ARM64 plugin in the APK; load it
+      // by bare SONAME from the app native library directory. There is no
+      // filesystem probing path inside the APK, and no libminizip preload
+      // is needed: the Android build links Assimp's internal unzip code.
+      nativePath = "libassimp.so";
+      library.Resolver.SetOverrideLibraryName64(null);
+      library.Resolver.SetProbingPaths64(null);
+#else
+      nativePath = GetAssimpNativePath();
       if (!Directory.Exists(nativePath))
       {
         throw new DirectoryNotFoundException($"Assimp native library directory was not found: {nativePath}");
@@ -360,6 +370,7 @@ public class AssetCache : MonoBehaviour
       }
 
       library.Resolver.SetProbingPaths64(nativePath);
+#endif
       library.ThrowOnLoadFailure = false;
       bool loaded;
       try

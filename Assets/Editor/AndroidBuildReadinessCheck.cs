@@ -8,6 +8,7 @@ public static class AndroidBuildReadinessCheck
 {
   const string V8PluginPath = "Assets/Plugins/V8InUnity/libv8_in_unity.so";
   const string AndroidV8PluginPath = "Assets/Plugins/Android/libs/arm64-v8a/libv8_in_unity.so";
+  const string AndroidAssimpPluginPath = "Assets/Plugins/Android/libs/arm64-v8a/libassimp.so";
   const string CefPackage = "dev.voltstro.unitywebbrowser.engine.cef";
   const string LinuxCefPackage = "dev.voltstro.unitywebbrowser.engine.cef.linux.x64";
   const string WindowsCefPackage = "dev.voltstro.unitywebbrowser.engine.cef.win.x64";
@@ -42,6 +43,28 @@ public static class AndroidBuildReadinessCheck
         blockers.AppendLine("Android ARM64 V8 plugin is not enabled for Android in its PluginImporter settings.");
       }
     }
+    string androidAssimpPath = Path.Combine(projectRoot, AndroidAssimpPluginPath.Replace('/', Path.DirectorySeparatorChar));
+    if (!File.Exists(androidAssimpPath))
+    {
+      blockers.AppendLine("Android ARM64 Assimp plugin is missing: " + AndroidAssimpPluginPath);
+    }
+    else
+    {
+      byte[] assimpElfHeader = new byte[20];
+      using (FileStream stream = File.OpenRead(androidAssimpPath))
+      {
+        stream.Read(assimpElfHeader, 0, assimpElfHeader.Length);
+      }
+      if (BitConverter.ToUInt16(assimpElfHeader, 18) != 183)
+      {
+        blockers.AppendLine("Android Assimp plugin is not an AArch64 ELF binary: " + AndroidAssimpPluginPath);
+      }
+      PluginImporter androidAssimpImporter = AssetImporter.GetAtPath(AndroidAssimpPluginPath) as PluginImporter;
+      if (androidAssimpImporter == null || !androidAssimpImporter.GetCompatibleWithPlatform(BuildTarget.Android))
+      {
+        blockers.AppendLine("Android ARM64 Assimp plugin is not enabled for Android in its PluginImporter settings.");
+      }
+    }
     PluginImporter v8Importer = AssetImporter.GetAtPath(V8PluginPath) as PluginImporter;
     if (v8Importer == null)
     {
@@ -55,7 +78,7 @@ public static class AndroidBuildReadinessCheck
       limitations.AppendLine("Monaco/CEF is unavailable; Android uses the built-in code editor.");
     }
     limitations.AppendLine("Android editing supports single-finger selection and two-finger camera pan/pinch; validate gestures on ARM64 devices.");
-    limitations.AppendLine("Android does not have a configured Assimp native library; Assimp-based local model imports will produce missing-asset placeholders.");
+    limitations.AppendLine("Android Assimp model imports use the ARM64 libassimp plugin; validate model import on ARM64 devices.");
 
     details.AppendLine("Android build readiness check");
     if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) == 0)

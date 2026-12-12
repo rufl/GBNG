@@ -331,6 +331,10 @@ public class PrefabLibrary : MonoBehaviour
 
   string GetLibraryRoot()
   {
+    if (rootLocation == Util.AbstractLocation.StreamingAssets)
+    {
+      return StreamingAssets.Resolve(subdirectory);
+    }
     return Path.Combine(rootLocation.GetConcretePath(), subdirectory);
   }
 

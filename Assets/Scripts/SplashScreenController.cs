@@ -237,7 +237,7 @@ public class SplashScreenController : Photon.PunBehaviour, GameResuming.ResumeOp
           startInBuildMode = true
         }
       };
-      string path = System.IO.Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Internal", "template-small.voos");
+      string path = StreamingAssets.Resolve("ExampleGames/Internal/template-small.voos");
       loadingScreen.ShowAndDo(() => sceneController.RestartAndLoad(path, gameOpts));
     }
 #endif

@@ -41,14 +41,12 @@ public class LocalSampleGames
 
     public string GetVoosFilePath()
     {
-      return Path.Combine(Application.streamingAssetsPath,
-          "ExampleGames", "Public", baseFileName + ".voos");
+      return StreamingAssets.Resolve("ExampleGames/Public/" + baseFileName + ".voos");
     }
 
     public string GetThumbnailFilePath()
     {
-      return Path.Combine(Application.streamingAssetsPath,
-          "ExampleGames", "Public", baseFileName + ".png");
+      return StreamingAssets.Resolve("ExampleGames/Public/" + baseFileName + ".png");
     }
   }
 }

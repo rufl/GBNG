@@ -31,7 +31,7 @@ public class IconLoader : MonoBehaviour
 
   void Awake()
   {
-    string manifestPath = Path.Combine(Path.Combine(Application.streamingAssetsPath, ICONS_DIR), ICON_MANIFEST_FILE);
+    string manifestPath = StreamingAssets.Resolve(ICONS_DIR + "/" + ICON_MANIFEST_FILE);
     Debug.Assert(File.Exists(manifestPath), "Icon manifest not found at path " + manifestPath);
     string[] entries = File.ReadAllText(manifestPath).Replace("\r", "").Split('\n');
     foreach (string entry in entries)
@@ -41,7 +41,7 @@ public class IconLoader : MonoBehaviour
       Debug.Assert(parts.Length == 2, "Icon manifest entry is invalid: " + entry);
       string category = parts[0];
       string iconName = parts[1];
-      string iconFilePath = Path.Combine(Path.Combine(Application.streamingAssetsPath, ICONS_DIR), iconName + ".png");
+      string iconFilePath = StreamingAssets.Resolve(ICONS_DIR + "/" + iconName + ".png");
       Debug.Assert(File.Exists(iconFilePath), "Icon mentioned in manifest does not exist: name=" + iconName + " path=" + iconFilePath);
       List<string> list;
       if (!iconsPerCategory.TryGetValue(category, out list))

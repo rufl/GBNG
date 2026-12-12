@@ -559,7 +559,7 @@ public sealed class MonacoCodeBrowser : MonoBehaviour, ICodeBrowser, ISystemSour
 #if UNITY_EDITOR
     return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "third_party"));
 #else
-    return Path.Combine(Application.streamingAssetsPath, "third_party");
+    return StreamingAssets.Resolve("third_party");
 #endif
   }
 

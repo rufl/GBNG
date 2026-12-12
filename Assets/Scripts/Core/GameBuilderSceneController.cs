@@ -71,12 +71,12 @@ public class GameBuilderSceneController : MonoBehaviour
 
   string GetDebugSaveFilePath()
   {
-    return Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Internal", "demo-everything.voos");
+    return StreamingAssets.Resolve("ExampleGames/Internal/demo-everything.voos");
   }
 
   public static string GetMinimalScenePath(bool twoPlayer)
   {
-    return Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Public", "template-empty.voos");
+    return StreamingAssets.Resolve("ExampleGames/Public/template-empty.voos");
   }
 
   public void RestartAndLoadMinimalScene(GameBuilderApplication.GameOptions gameOptions = new GameBuilderApplication.GameOptions())
@@ -88,7 +88,7 @@ public class GameBuilderSceneController : MonoBehaviour
   {
     GameBuilderApplication.GameOptions gameOptions = new GameBuilderApplication.GameOptions();
     gameOptions.tutorialMode = true;
-    RestartAndLoad(Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Public", "tutorial.voos"), gameOptions);
+    RestartAndLoad(StreamingAssets.Resolve("ExampleGames/Public/tutorial.voos"), gameOptions);
   }
 
   public void LoadMainSceneAsync(GameBuilderApplication.GameOptions gameOptions = new GameBuilderApplication.GameOptions())

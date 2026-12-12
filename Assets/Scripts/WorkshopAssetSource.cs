@@ -199,8 +199,7 @@ public class WorkshopAssetSource : MonoBehaviour
     }
     if (updateInfo.IconPath == null && typeTag == SteamUtil.GameBuilderTags.CardPack)
     {
-      updateInfo.IconPath = Path.Combine(
-        Util.GetConcretePath(Util.AbstractLocation.StreamingAssets), CARD_PACK_ICON_PATH);
+      updateInfo.IconPath = StreamingAssets.Resolve(CARD_PACK_ICON_PATH);
     }
     bool requirePublic = !updateInfo.PublishedFileId.HasValue;
     SteamWorkshopService.Instance.Upload(updateInfo, args => UploadCallback(args, onComplete, requirePublic));

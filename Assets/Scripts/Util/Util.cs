@@ -794,7 +794,11 @@ public static partial class Util
     switch (abstractPath)
     {
       case AbstractLocation.StreamingAssets:
-        return Application.streamingAssetsPath;
+        // Mirrors the streaming assets root. Concrete files under it may
+        // not exist yet on Android (they live in the APK); use
+        // StreamingAssets.Resolve or AbstractPath.GetAbsolute for paths
+        // that will be read.
+        return StreamingAssets.CacheRoot;
       case AbstractLocation.UserDocuments:
         // Prefer the Steam Cloud directory beside the player. Fall back to
         // persistent data when the install or editor parent is not writable.
@@ -816,6 +820,12 @@ public static partial class Util
 
     public string GetAbsolute()
     {
+      if (root == AbstractLocation.StreamingAssets)
+      {
+        return string.IsNullOrEmpty(relativePath)
+          ? StreamingAssets.CacheRoot
+          : StreamingAssets.Resolve(relativePath);
+      }
       return System.IO.Path.Combine(root.GetConcretePath(), relativePath);
     }
   }

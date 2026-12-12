@@ -435,7 +435,7 @@ public class BehaviorSystem : MonoBehaviour
 
   string GetBuiltinBehaviorsRoot()
   {
-    return Path.Combine(Application.streamingAssetsPath, behaviorLibraryDirectory);
+    return StreamingAssets.Resolve(behaviorLibraryDirectory);
   }
 
   string GetUserBehaviorsRoot()

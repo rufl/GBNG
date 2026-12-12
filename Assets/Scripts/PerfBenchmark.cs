@@ -51,7 +51,7 @@ public class PerfBenchmark : MonoBehaviour
     CurrSceneIndex = 0;
     GameBuilderSceneController scenes = FindObjectOfType<GameBuilderSceneController>();
     SceneLoadStartTime = Time.realtimeSinceStartup;
-    scenes.RestartAndLoad(System.IO.Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Internal", BenchmarkVoosFiles[0]));
+    scenes.RestartAndLoad(StreamingAssets.Resolve("ExampleGames/Internal/" + BenchmarkVoosFiles[0]));
   }
 
   VoosEngine voosEngine;
@@ -218,7 +218,7 @@ public class PerfBenchmark : MonoBehaviour
     {
       GameBuilderSceneController scenes = FindObjectOfType<GameBuilderSceneController>();
       SceneLoadStartTime = Time.realtimeSinceStartup;
-      scenes.RestartAndLoad(System.IO.Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Internal", BenchmarkVoosFiles[CurrSceneIndex]));
+      scenes.RestartAndLoad(StreamingAssets.Resolve("ExampleGames/Internal/" + BenchmarkVoosFiles[CurrSceneIndex]));
     }
   }
 

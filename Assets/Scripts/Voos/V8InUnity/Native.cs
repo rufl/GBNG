@@ -261,7 +261,7 @@ namespace V8InUnity
 
     private static string GetRuntimeFilesRoot()
     {
-      return System.IO.Path.Combine(Application.streamingAssetsPath, "V8InUnity");
+      return StreamingAssets.Resolve("V8InUnity");
     }
 
     [DllImport("v8_in_unity")]

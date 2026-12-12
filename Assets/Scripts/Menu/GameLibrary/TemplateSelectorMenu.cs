@@ -64,7 +64,7 @@ public class TemplateSelectorMenu : MonoBehaviour
       obj.transform.SetParent(templateItem.transform.parent, false);
       TemplateItem thisItem = obj.GetComponent<TemplateItem>();
       thisItem.SetTitle(templateInfo.name);
-      thisItem.SetThumbnailPath(Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Public", templateInfo.baseFileName + ".png"));
+      thisItem.SetThumbnailPath(StreamingAssets.Resolve("ExampleGames/Public/" + templateInfo.baseFileName + ".png"));
       thisItem.AddClickListener(() => OnTemplateClicked(templateInfo));
       obj.SetActive(true);
     }
@@ -89,7 +89,7 @@ public class TemplateSelectorMenu : MonoBehaviour
 
   void OnTemplateClicked(BuiltInTemplateInfo template)
   {
-    string fullPath = Path.Combine(Application.streamingAssetsPath, "ExampleGames", "Public", template.baseFileName + ".voos");
+    string fullPath = StreamingAssets.Resolve("ExampleGames/Public/" + template.baseFileName + ".voos");
     if (template.isTutorial)
     {
       loadingScreen.ShowAndDo(() => sceneController.RestartAndLoadTutorial());
