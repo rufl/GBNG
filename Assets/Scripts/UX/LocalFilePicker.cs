@@ -140,6 +140,18 @@ public class LocalFilePicker : MonoBehaviour
     return extension;
   }
 
+  static bool IsPathAllowed(string fullPath)
+  {
+#if UNITY_ANDROID && !UNITY_EDITOR
+    string root = Path.GetFullPath(Application.persistentDataPath);
+    string path = Path.GetFullPath(fullPath);
+    return string.Equals(path, root, StringComparison.Ordinal) ||
+      path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+#else
+    return true;
+#endif
+  }
+
   static string ResolveInitialDirectory(string requestedPath)
   {
     string candidate = requestedPath;
@@ -160,6 +172,24 @@ public class LocalFilePicker : MonoBehaviour
     {
       // Fall through to a directory that is expected to exist on this platform.
     }
+#if UNITY_ANDROID && !UNITY_EDITOR
+    // The in-app picker can only browse app-visible storage on Android
+    // (persistentDataPath is the app external-files directory). System
+    // SAF document picking needs a Java activity-result plugin; until
+    // that lands, clamp browsing to the app subtree.
+    try
+    {
+      if (!string.IsNullOrWhiteSpace(candidate) && Directory.Exists(candidate) &&
+          IsPathAllowed(Path.GetFullPath(candidate)))
+      {
+        return Path.GetFullPath(candidate);
+      }
+    }
+    catch (Exception)
+    {
+    }
+    return Application.persistentDataPath;
+#endif
 
     string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     try
@@ -476,6 +506,14 @@ public class LocalFilePicker : MonoBehaviour
 
   void NavigateUp()
   {
+#if UNITY_ANDROID && !UNITY_EDITOR
+    if (string.Equals(Path.GetFullPath(currentDirectory),
+        Path.GetFullPath(Application.persistentDataPath), StringComparison.Ordinal))
+    {
+      SetStatus("Top-level app folder.", true);
+      return;
+    }
+#endif
     DirectoryInfo parent = Directory.GetParent(currentDirectory);
     if (parent != null) NavigateToPath(parent.FullName);
   }
@@ -496,6 +534,13 @@ public class LocalFilePicker : MonoBehaviour
         SetStatus("Folder does not exist: " + fullPath, true);
         return;
       }
+#if UNITY_ANDROID && !UNITY_EDITOR
+      if (!IsPathAllowed(fullPath))
+      {
+        SetStatus("Folder is outside the app storage: " + fullPath, true);
+        return;
+      }
+#endif
       currentDirectory = fullPath;
       if (pathInput != null && !string.Equals(pathInput.text, fullPath, StringComparison.Ordinal))
       {

@@ -89,6 +89,32 @@ public static class AndroidBuildReadinessCheck
     {
       details.AppendLine("ARM64 target is enabled.");
     }
+    if (35 > (int)PlayerSettings.Android.targetSdkVersion)
+    {
+      blockers.AppendLine("Android target SDK is below 35 (Play requirement for new apps).");
+    }
+    else
+    {
+      details.AppendLine("Android target SDK " + (int)PlayerSettings.Android.targetSdkVersion + " is set.");
+    }
+    if (!PlayerSettings.Android.useCustomKeystore)
+    {
+      limitations.AppendLine("Android build uses the debug keystore; configure a release keystore before Play upload.");
+    }
+    else
+    {
+      details.AppendLine("Custom Android keystore is configured.");
+      string keystoreName = PlayerSettings.Android.keystoreName ?? string.Empty;
+      if (keystoreName.Length > 0 && !keystoreName.Contains("{inproject}"))
+      {
+        string keystorePath = Path.IsPathRooted(keystoreName) ? keystoreName
+          : Path.Combine(projectRoot, keystoreName.Replace('/', Path.DirectorySeparatorChar));
+        if (!File.Exists(keystorePath))
+        {
+          blockers.AppendLine("Configured Android keystore file is missing: " + keystoreName);
+        }
+      }
+    }
     if (blockers.Length > 0)
     {
       details.AppendLine("Blocking dependencies:");
