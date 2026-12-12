@@ -13,7 +13,9 @@ public sealed class AndroidTouchControls : MonoBehaviour
   UserMain userMain;
   InputControl inputControl;
   Rect lastSafeArea;
-  int lookFingerId = -1;
+  readonly Dictionary<int, Vector2> cameraTouchPositions = new Dictionary<int, Vector2>();
+  bool cameraGestureActive;
+  float previousPinchDistance;
   static Sprite circleSprite;
   static Texture2D circleTexture;
 
@@ -68,8 +70,10 @@ public sealed class AndroidTouchControls : MonoBehaviour
   void Update()
   {
     bool editing = userMain.InEditMode();
-    if (Input.simulateMouseWithTouches != editing)
-      Input.simulateMouseWithTouches = editing;
+    UpdateCameraGesture(editing);
+    bool simulateMouse = editing && !cameraGestureActive;
+    if (Input.simulateMouseWithTouches != simulateMouse)
+      Input.simulateMouseWithTouches = simulateMouse;
     bool shouldShow = !editing && !userMain.KeyLock();
     if (controlsRoot.gameObject.activeSelf != shouldShow)
     {
@@ -81,6 +85,67 @@ public sealed class AndroidTouchControls : MonoBehaviour
 
     if (Screen.safeArea != lastSafeArea) ApplySafeArea();
     UpdateLookInput();
+  }
+
+  void UpdateCameraGesture(bool editing)
+  {
+    int firstId = -1;
+    int secondId = -1;
+    Vector2 firstPosition = Vector2.zero;
+    Vector2 secondPosition = Vector2.zero;
+    for (int i = 0; i < Input.touchCount; i++)
+    {
+      Touch touch = Input.GetTouch(i);
+      if (touch.phase == TouchPhase.Began && IsOverUi(touch.fingerId)) continue;
+      if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
+      {
+        cameraTouchPositions.Remove(touch.fingerId);
+        continue;
+      }
+      if (!cameraTouchPositions.ContainsKey(touch.fingerId) && touch.phase != TouchPhase.Began) continue;
+      if (firstId < 0)
+      {
+        firstId = touch.fingerId;
+        firstPosition = touch.position;
+      }
+      else if (secondId < 0)
+      {
+        secondId = touch.fingerId;
+        secondPosition = touch.position;
+      }
+    }
+
+    bool active = editing && firstId >= 0 && secondId >= 0;
+    inputControl.SetTouchButton("MoveCamera", active);
+    if (active)
+    {
+      Vector2 centroid = (firstPosition + secondPosition) * 0.5f;
+      bool hadPreviousPositions =
+        cameraTouchPositions.TryGetValue(firstId, out Vector2 previousFirst) &&
+        cameraTouchPositions.TryGetValue(secondId, out Vector2 previousSecond);
+      float distance = Vector2.Distance(firstPosition, secondPosition);
+      if (cameraGestureActive && hadPreviousPositions)
+      {
+        Vector2 previousCentroid = (previousFirst + previousSecond) * 0.5f;
+        inputControl.AddTouchMouseDelta(centroid - previousCentroid);
+        inputControl.AddTouchZoomDelta((distance - previousPinchDistance) / Mathf.Max(1f, Screen.height) * 3f);
+      }
+      previousPinchDistance = distance;
+    }
+    else
+    {
+      previousPinchDistance = 0f;
+    }
+    for (int i = 0; i < Input.touchCount; i++)
+    {
+      Touch touch = Input.GetTouch(i);
+      if (touch.phase != TouchPhase.Ended && touch.phase != TouchPhase.Canceled &&
+          cameraTouchPositions.ContainsKey(touch.fingerId))
+        cameraTouchPositions[touch.fingerId] = touch.position;
+    }
+    if (firstId >= 0) cameraTouchPositions[firstId] = firstPosition;
+    if (secondId >= 0) cameraTouchPositions[secondId] = secondPosition;
+    cameraGestureActive = active;
   }
 
   void ApplySafeArea()

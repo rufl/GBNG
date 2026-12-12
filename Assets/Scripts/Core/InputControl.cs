@@ -190,7 +190,11 @@ public class InputControl : MonoBehaviour
   HashSet<KeyCode> overlappingKeycodes = new HashSet<KeyCode>();
   Vector2 touchMove;
   Vector2 touchLookDelta;
+  Vector2 touchMouseDelta;
+  float touchZoomDelta;
   int touchLookFrame = -1;
+  int touchMouseFrame = -1;
+  int touchZoomFrame = -1;
   readonly HashSet<string> touchButtonsHeld = new HashSet<string>();
   readonly Dictionary<string, int> touchButtonDownFrames = new Dictionary<string, int>();
   readonly Dictionary<string, int> touchButtonUpFrames = new Dictionary<string, int>();
@@ -204,6 +208,18 @@ public class InputControl : MonoBehaviour
   {
     touchLookDelta += value;
     touchLookFrame = Time.frameCount;
+  }
+
+  public void AddTouchMouseDelta(Vector2 value)
+  {
+    touchMouseDelta += value;
+    touchMouseFrame = Time.frameCount;
+  }
+
+  public void AddTouchZoomDelta(float value)
+  {
+    touchZoomDelta += value;
+    touchZoomFrame = Time.frameCount;
   }
 
   public void SetTouchButton(string action, bool held)
@@ -226,7 +242,11 @@ public class InputControl : MonoBehaviour
   {
     touchMove = Vector2.zero;
     touchLookDelta = Vector2.zero;
+    touchMouseDelta = Vector2.zero;
+    touchZoomDelta = 0f;
     touchLookFrame = -1;
+    touchMouseFrame = -1;
+    touchZoomFrame = -1;
     touchButtonDownFrames.Clear();
     touchButtonUpFrames.Clear();
     foreach (string action in touchButtonsHeld)
@@ -468,12 +488,16 @@ public class InputControl : MonoBehaviour
 
   public float GetZoom()
   {
-    return Input.GetAxis("Mouse ScrollWheel") * userMain.playerOptions.mouseWheelSensitivity;
+    float zoom = Input.GetAxis("Mouse ScrollWheel") * userMain.playerOptions.mouseWheelSensitivity;
+    if (touchZoomFrame == Time.frameCount) zoom += touchZoomDelta;
+    return zoom;
   }
 
   public Vector2 GetMouseAxes()
   {
-    return new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+    Vector2 axes = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+    if (touchMouseFrame == Time.frameCount) axes += touchMouseDelta * 0.01f;
+    return axes;
   }
 
   public int GetNumberKeyDown()

@@ -34,7 +34,7 @@ public static class AndroidBuildReadinessCheck
     {
       limitations.AppendLine("Monaco/CEF is unavailable; Android uses the built-in code editor.");
     }
-    limitations.AppendLine("Android editing uses single-finger mouse emulation; multi-touch camera gestures are not implemented.");
+    limitations.AppendLine("Android editing supports single-finger selection and two-finger camera pan/pinch; validate gestures on ARM64 devices.");
 
     details.AppendLine("Android build readiness check");
     if ((PlayerSettings.Android.targetArchitectures & AndroidArchitecture.ARM64) == 0)
