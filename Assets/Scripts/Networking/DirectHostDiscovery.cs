@@ -28,6 +28,9 @@ public sealed class DirectHostDiscovery : MonoBehaviour
   [DllImport("libc.so.6", EntryPoint = "if_nametoindex", CharSet = CharSet.Ansi)]
   static extern uint IfNameToIndex(string interfaceName);
 
+  [DllImport("libc.so", EntryPoint = "if_nametoindex", CharSet = CharSet.Ansi)]
+  static extern uint IfNameToIndexAndroid(string interfaceName);
+
   static int GetIpv6InterfaceIndex(NetworkInterface networkInterface)
   {
     try
@@ -37,9 +40,23 @@ public sealed class DirectHostDiscovery : MonoBehaviour
     }
     catch (NotImplementedException)
     {
-      if (Application.platform != RuntimePlatform.LinuxEditor &&
-          Application.platform != RuntimePlatform.LinuxPlayer) throw;
-      return unchecked((int)IfNameToIndex(networkInterface.Name));
+      if (Application.platform == RuntimePlatform.LinuxEditor ||
+          Application.platform == RuntimePlatform.LinuxPlayer)
+      {
+        return unchecked((int)IfNameToIndex(networkInterface.Name));
+      }
+#if UNITY_ANDROID && !UNITY_EDITOR
+      try
+      {
+        return unchecked((int)IfNameToIndexAndroid(networkInterface.Name));
+      }
+      catch (Exception)
+      {
+        return 0;
+      }
+#else
+      throw;
+#endif
     }
   }
 
@@ -111,6 +128,7 @@ public sealed class DirectHostDiscovery : MonoBehaviour
       return;
     }
     instance = this;
+    AcquireAndroidMulticastLock();
   }
 
   void Update()
