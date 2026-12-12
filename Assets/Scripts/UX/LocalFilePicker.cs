@@ -50,6 +50,9 @@ public class LocalFilePicker : MonoBehaviour
     bool allowMultiple, Action<string[]> onSelected)
   {
     LocalFilePicker picker = GetInstance();
+#if UNITY_ANDROID && !UNITY_EDITOR
+    if (picker.TryBeginSafOpen(allowedExtensions, allowMultiple, onSelected)) return;
+#endif
     picker.Begin(PickerMode.OpenFiles, title, initialDirectory, allowedExtensions, null,
       allowMultiple, onSelected, null, null);
   }
@@ -90,6 +93,7 @@ public class LocalFilePicker : MonoBehaviour
     {
       CancelCurrent();
     }
+    if (safPending) PollSafResult();
   }
 
   void Begin(PickerMode newMode, string title, string initialPath, string[] allowedExtensions,
@@ -97,6 +101,7 @@ public class LocalFilePicker : MonoBehaviour
     string defaultFileName)
   {
     if (canvasObject != null) CancelCurrent();
+    safPending = false;
 
     mode = newMode;
     allowMultipleSelection = allowMultiple;
@@ -779,6 +784,7 @@ public class LocalFilePicker : MonoBehaviour
 
   void CancelCurrent()
   {
+    safPending = false;
     if (mode == PickerMode.OpenFiles) FinishFiles(null);
     else FinishPath(null);
   }
