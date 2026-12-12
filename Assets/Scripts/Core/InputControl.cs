@@ -455,7 +455,9 @@ public class InputControl : MonoBehaviour
     float invertMod = 1;
     if (userMain.playerOptions.invertMouselook) invertMod = -1;
 
-    Vector2 lookAxes = new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
+    Vector2 lookAxes = Input.touchCount > 0
+      ? Vector2.zero
+      : new Vector2(Input.GetAxis("Mouse X"), Input.GetAxis("Mouse Y"));
     Gamepad gamepad = Gamepad.current;
     if (gamepad != null) lookAxes += gamepad.rightStick.ReadValue();
     if (touchLookFrame == Time.frameCount) lookAxes += touchLookDelta * 0.01f;

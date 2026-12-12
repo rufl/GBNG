@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 public sealed class AndroidTouchControls : MonoBehaviour
 {
-  const float LookSensitivity = 0.01f;
+  bool previousMouseTouchSimulation;
 
   Canvas canvas;
   RectTransform controlsRoot;
@@ -32,6 +32,7 @@ public sealed class AndroidTouchControls : MonoBehaviour
   {
     userMain = main;
     inputControl = input;
+    previousMouseTouchSimulation = Input.simulateMouseWithTouches;
     canvas = GetComponent<Canvas>();
     canvas.renderMode = RenderMode.ScreenSpaceOverlay;
     canvas.overrideSorting = true;
@@ -66,9 +67,10 @@ public sealed class AndroidTouchControls : MonoBehaviour
 
   void Update()
   {
-    if (inputControl == null || userMain == null) return;
-
-    bool shouldShow = !userMain.InEditMode() && !userMain.KeyLock();
+    bool editing = userMain.InEditMode();
+    if (Input.simulateMouseWithTouches != editing)
+      Input.simulateMouseWithTouches = editing;
+    bool shouldShow = !editing && !userMain.KeyLock();
     if (controlsRoot.gameObject.activeSelf != shouldShow)
     {
       controlsRoot.gameObject.SetActive(shouldShow);
@@ -104,7 +106,7 @@ public sealed class AndroidTouchControls : MonoBehaviour
 
       if (touch.fingerId != lookFingerId) continue;
       if (touch.phase == TouchPhase.Moved)
-        inputControl.AddTouchLookDelta(touch.deltaPosition * LookSensitivity);
+        inputControl.AddTouchLookDelta(touch.deltaPosition);
       if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled)
         lookFingerId = -1;
     }
@@ -191,6 +193,7 @@ public sealed class AndroidTouchControls : MonoBehaviour
 
   void OnDestroy()
   {
+    Input.simulateMouseWithTouches = previousMouseTouchSimulation;
     if (inputControl != null) inputControl.ClearTouchInput();
     if (circleSprite != null) Destroy(circleSprite);
     if (circleTexture != null) Destroy(circleTexture);
