@@ -119,6 +119,24 @@ on current Xcode, do not replace V8 merely to obtain ARM64 support: preserve
 the failure log, keep the existing Intel bundle, and validate a separately
 reviewed V8 migration against the native and player test matrix.
 
+## Android ARM64
+
+Requirements: Linux x86_64 host (validated in an Ubuntu 22.04 container), depot_tools, Python 2.7 and Python 3, `ninja-build`, `pkg-config`, and Android NDK r20b. The NDK version matters: V8 7.1 GN expects the legacy `platforms/android-26/arch-arm64` sysroot layout, which newer NDKs dropped.
+
+Fetch and sync the pinned revision as in the Linux section, then restore the pinned clang (hooks from the initial `fetch` may have installed a current clang into `third_party/llvm-build`) and install the host sysroot and GN:
+
+```sh
+python2.7 tools/clang/scripts/update.py
+python2.7 build/linux/sysroot_scripts/install-sysroot.py --arch=x64
+python3 $DEPOT_TOOLS/download_from_google_storage.py --no_resume --platform=linux --no_auth --bucket chromium-gn -s buildtools/linux64/gn.sha1
+```
+
+If `download_from_google_storage.py` fails (missing `luci-auth` on `PATH` with current depot_tools), fetch the object named by the sha1 in `buildtools/linux64/gn.sha1` directly from the chromium-gn storage bucket and `chmod +x` it. Then build and install from the repository root:
+
+Build and install with the Android script from the repository root. It generates `out.gn/android.arm64.release` with `target_os="android"`, `target_cpu="arm64"`, `android64_ndk_api_level=26` and `treat_warnings_as_errors=false` (the pinned clang otherwise errors on deprecated `__has_trivial_copy` in `src/base/macros.h` with current sysroot headers), builds `v8_monolith`, compiles the wrapper with the NDK clang++ for `aarch64-linux-android26`, links `libv8_in_unity.so`, verifies ELF AArch64 plus the exported C ABI symbols, and only then installs it to `Assets/Plugins/Android/libs/arm64-v8a/libv8_in_unity.so` (PluginImporter enabled for Android ARM64 only).
+
+The ARM64 binary cannot execute on the x86_64 build host, so the native harness is not run by the script. Before committing a rebuilt artifact, run the Unity behavior-code smoke test in an ARM64 Android player (device or emulator) and record the SHA-256 printed by the script in the hash list below.
+
 ## ABI and artifact validation
 
 The C++ regression harness checks V8 initialization, evaluation, brain/module updates, callbacks, and the exported wrapper functions. The Unity `V8InUnity.UnitTests` add managed interop coverage, but the native DLL is disabled for the Unity Editor; run those tests in a supported standalone player after replacing a plugin.
@@ -130,5 +148,6 @@ Current checked-in artifact hashes:
 - Windows x64 DLL: `89536122a2130754aea0c80a22862126bcd1baef89bf6668f47fa31141e29ced`
 - macOS bundle executable: `9280f920c820a04afa5846790869867ed29836509f7dd196a52957303555c4e5`
 - Linux x86_64 shared library: `34c9b0c7ccc715aa07e0e667cc6b3358e93e6f9369bc32e5fe9658be8aad44a9`
+- Android ARM64 shared library: `c332e588be15ecb7ddf64ed17388cef243009b6456bc699d9940fa4e4dfae874`
 
 These hashes identify the current files; they do not prove the build provenance.

@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text;
 using UnityEditor;
@@ -6,6 +7,7 @@ using UnityEngine;
 public static class AndroidBuildReadinessCheck
 {
   const string V8PluginPath = "Assets/Plugins/V8InUnity/libv8_in_unity.so";
+  const string AndroidV8PluginPath = "Assets/Plugins/Android/libs/arm64-v8a/libv8_in_unity.so";
   const string CefPackage = "dev.voltstro.unitywebbrowser.engine.cef";
   const string LinuxCefPackage = "dev.voltstro.unitywebbrowser.engine.cef.linux.x64";
   const string WindowsCefPackage = "dev.voltstro.unitywebbrowser.engine.cef.win.x64";
@@ -16,18 +18,36 @@ public static class AndroidBuildReadinessCheck
     var blockers = new StringBuilder();
     var limitations = new StringBuilder();
     var details = new StringBuilder();
+    string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+    string androidV8Path = Path.Combine(projectRoot, AndroidV8PluginPath.Replace('/', Path.DirectorySeparatorChar));
+    if (!File.Exists(androidV8Path))
+    {
+      blockers.AppendLine("Android ARM64 V8 plugin is missing: " + AndroidV8PluginPath);
+    }
+    else
+    {
+      byte[] elfHeader = new byte[20];
+      using (FileStream stream = File.OpenRead(androidV8Path))
+      {
+        stream.Read(elfHeader, 0, elfHeader.Length);
+      }
+      // e_machine at offset 18 (little-endian): 183 == EM_AARCH64.
+      if (BitConverter.ToUInt16(elfHeader, 18) != 183)
+      {
+        blockers.AppendLine("Android V8 plugin is not an AArch64 ELF binary: " + AndroidV8PluginPath);
+      }
+      PluginImporter androidV8Importer = AssetImporter.GetAtPath(AndroidV8PluginPath) as PluginImporter;
+      if (androidV8Importer == null || !androidV8Importer.GetCompatibleWithPlatform(BuildTarget.Android))
+      {
+        blockers.AppendLine("Android ARM64 V8 plugin is not enabled for Android in its PluginImporter settings.");
+      }
+    }
     PluginImporter v8Importer = AssetImporter.GetAtPath(V8PluginPath) as PluginImporter;
-
     if (v8Importer == null)
     {
-      blockers.AppendLine("V8 native plugin is missing: " + V8PluginPath);
-    }
-    else if (!v8Importer.GetCompatibleWithPlatform(BuildTarget.Android))
-    {
-      blockers.AppendLine("V8 native plugin is not enabled for Android. The project currently contains only its Linux x86_64 binary.");
+      limitations.AppendLine("Linux x86_64 V8 plugin is missing: " + V8PluginPath);
     }
 
-    string projectRoot = Directory.GetParent(Application.dataPath).FullName;
     string manifestPath = Path.Combine(projectRoot, "Packages", "manifest.json");
     string manifest = File.ReadAllText(manifestPath);
     if (manifest.Contains(CefPackage) || manifest.Contains(LinuxCefPackage) || manifest.Contains(WindowsCefPackage))
