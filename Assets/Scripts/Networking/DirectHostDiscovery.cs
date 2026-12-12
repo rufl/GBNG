@@ -131,6 +131,52 @@ public sealed class DirectHostDiscovery : MonoBehaviour
     AcquireAndroidMulticastLock();
   }
 
+  void OnDestroy()
+  {
+    ReleaseAndroidMulticastLock();
+    if (instance == this) instance = null;
+  }
+
+  static void AcquireAndroidMulticastLock()
+  {
+#if UNITY_ANDROID && !UNITY_EDITOR
+    try
+    {
+      AndroidJavaClass playerClass = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+      AndroidJavaObject activity = playerClass.GetStatic<AndroidJavaObject>("currentActivity");
+      if (activity == null)
+      {
+        playerClass.Dispose();
+        return;
+      }
+      AndroidJavaClass bridge = new AndroidJavaClass("com.gamebuilder.saf.SafBridge");
+      bridge.CallStatic("acquireMulticastLock", activity);
+      bridge.Dispose();
+      activity.Dispose();
+      playerClass.Dispose();
+    }
+    catch (Exception exception)
+    {
+      Debug.LogWarning("[DirectHostDiscovery] multicast lock unavailable: " + exception.Message);
+    }
+#endif
+  }
+
+  static void ReleaseAndroidMulticastLock()
+  {
+#if UNITY_ANDROID && !UNITY_EDITOR
+    try
+    {
+      AndroidJavaClass bridge = new AndroidJavaClass("com.gamebuilder.saf.SafBridge");
+      bridge.CallStatic("releaseMulticastLock");
+      bridge.Dispose();
+    }
+    catch (Exception)
+    {
+    }
+#endif
+  }
+
   void Update()
   {
     if (manager == null) manager = NetworkManager.Singleton;
