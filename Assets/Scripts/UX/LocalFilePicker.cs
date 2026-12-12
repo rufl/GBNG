@@ -96,6 +96,34 @@ public class LocalFilePicker : MonoBehaviour
     if (safPending) PollSafResult();
   }
 
+  bool safPending;
+
+  bool TryBeginSafOpen(string[] allowedExtensions, bool allowMultiple, Action<string[]> onSelected)
+  {
+    if (canvasObject != null) CancelCurrent();
+    if (!SafPickerBridge.TryOpenDocuments(allowedExtensions, allowMultiple)) return false;
+    safPending = true;
+    mode = PickerMode.OpenFiles;
+    filesCallback = onSelected;
+    pathCallback = null;
+    return true;
+  }
+
+  void PollSafResult()
+  {
+    string[] paths;
+    string error;
+    int state = SafPickerBridge.Poll(out paths, out error);
+    if (state == 0) return;
+    safPending = false;
+    if (state == 3 && !string.IsNullOrEmpty(error))
+    {
+      Debug.LogError("[LocalFilePicker] SAF pick failed: " + error);
+    }
+    if (state == 1) FinishFiles(paths);
+    else FinishFiles(null);
+  }
+
   void Begin(PickerMode newMode, string title, string initialPath, string[] allowedExtensions,
     string extension, bool allowMultiple, Action<string[]> onFiles, Action<string> onPath,
     string defaultFileName)
