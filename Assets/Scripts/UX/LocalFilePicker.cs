@@ -222,8 +222,7 @@ public class LocalFilePicker : MonoBehaviour
     {
     }
     return Application.persistentDataPath;
-#endif
-
+#else
     string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     try
     {
@@ -234,6 +233,7 @@ public class LocalFilePicker : MonoBehaviour
     {
       return Path.GetPathRoot(Environment.CurrentDirectory);
     }
+#endif
   }
 
   static void EnsureEventSystem()
