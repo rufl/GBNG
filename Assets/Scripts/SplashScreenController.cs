@@ -96,6 +96,16 @@ public class SplashScreenController : Photon.PunBehaviour, GameResuming.ResumeOp
     menuPanelManager.SetLibraryHeaderText(LIBRARY_HEADER);
     templateSelectorMenu.Setup();
 
+    foreach (var button in new[] { newButton, gameLibraryButton, creditsButton, multiplayerButton, moreGamesButton, quitButton })
+    {
+      LocalizedUI.Bind(button.gameObject);
+    }
+    LocalizedUI.Bind(creditsObject);
+    LocalizedUI.Bind(featuredMessage.gameObject);
+    var languageCanvas = newButton.GetComponentInParent<Canvas>();
+    LanguageSelector.Install(languageCanvas.transform, newButton).PlaceAt(
+      Vector2.right, Vector2.right, Vector2.right, new Vector2(-24, 24), new Vector2(360, 48));
+
     // To help diagnose things
     Util.Log($"Culture info: {System.Threading.Thread.CurrentThread.CurrentCulture}");
     Util.Log($"GB build commit: {GameBuilderApplication.ReadBuildCommit()}");

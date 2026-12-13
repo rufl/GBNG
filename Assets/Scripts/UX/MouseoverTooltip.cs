@@ -28,6 +28,22 @@ public class MouseoverTooltip : MonoBehaviour
 
   const float TEXT_PADDING = 5;
   [SerializeField] Vector2 rectOffset = new Vector3(40, -65);
+  string sourceText = "";
+
+  void Awake()
+  {
+    Localization.Changed += RefreshLanguage;
+  }
+
+  void OnDestroy()
+  {
+    Localization.Changed -= RefreshLanguage;
+  }
+
+  void RefreshLanguage()
+  {
+    SetText(sourceText);
+  }
 
   void Update()
   {
@@ -51,6 +67,8 @@ public class MouseoverTooltip : MonoBehaviour
 
   public void SetText(string _text)
   {
+    sourceText = _text;
+    _text = Localization.Text(_text);
     gameObject.SetActive(_text.Length != 0);
 
     textField.text = _text;

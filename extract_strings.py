@@ -16,7 +16,7 @@ def unique_object(pairs):
 
 def main():
     catalogs = [
-        json.loads(Path(f"Assets/Translations/{locale}.json").read_text(encoding="utf-8"),
+        json.loads(Path(f"Assets/Resources/Translations/{locale}.json").read_text(encoding="utf-8"),
                    object_pairs_hook=unique_object)
         for locale in ("en-US", "pt-BR")
     ]

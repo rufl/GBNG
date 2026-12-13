@@ -64,6 +64,9 @@ public class SystemMenu : MonoBehaviour
     {
       systemMenuUI.exitToMainMenuButton.onClick.AddListener(() => userMain.ShowExitPopup("Exit to Main Menu?", "Exit", () => sceneController.LoadSplashScreen()));
     }
+
+    LanguageSelector.Install(systemMenuUI.controlsButton.transform.parent, systemMenuUI.controlsButton);
+    LocalizedUI.Bind(systemMenuUI.gameObject);
   }
 
   public GraphicsMenu GetGraphicsMenu()

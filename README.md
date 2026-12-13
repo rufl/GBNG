@@ -72,6 +72,16 @@ access; Google handles the submission and may collect service-side metadata.
 The client uses UnityWebRequest and does not require a paid Unity plugin or API
 key.
 
+## Interface language
+
+Use the language button on the title screen or in the System menu to switch
+between English (US), English (UK), Español, Português (Portugal),
+Português (Brasil), Deutsch, Italiano, Français, 简体中文, 日本語, 한국어,
+Polski, Русский, Türkçe, and Nederlands. The choice is remembered on this device.
+Supported menu labels, template titles, dialogs and tooltips update without restarting.
+Project contents and text entered by players are not automatically translated.
+Unmapped interface text remains in English.
+
 ## Scripting documentation
 
 For documentation about how the in-game scripting works, open the `docs.html`

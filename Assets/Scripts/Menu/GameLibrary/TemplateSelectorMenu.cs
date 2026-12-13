@@ -64,12 +64,14 @@ public class TemplateSelectorMenu : MonoBehaviour
       obj.transform.SetParent(templateItem.transform.parent, false);
       TemplateItem thisItem = obj.GetComponent<TemplateItem>();
       thisItem.SetTitle(templateInfo.name);
+      LocalizedUI.Bind(obj);
       thisItem.SetThumbnailPath(StreamingAssets.Resolve("ExampleGames/Public/" + templateInfo.baseFileName + ".png"));
       thisItem.AddClickListener(() => OnTemplateClicked(templateInfo));
       obj.SetActive(true);
     }
 
     closeButton.onClick.AddListener(Close);
+    LocalizedUI.Bind(closeButton.gameObject);
   }
 
   public void Show()

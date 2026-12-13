@@ -38,6 +38,7 @@ public class ControlsMenu : MonoBehaviour
     backButton.onClick.AddListener(() => onBack?.Invoke());
     closeButton.onClick.AddListener(() => onClose?.Invoke());
     resetToDefaults.onClick.AddListener(ResetToDefaults);
+    LocalizedUI.Bind(gameObject);
   }
 
   private void ResetToDefaults()
