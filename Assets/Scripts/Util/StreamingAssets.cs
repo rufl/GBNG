@@ -182,5 +182,9 @@ public static class StreamingAssets
       input.Dispose();
     }
   }
+#else
+  static void EnsureExtractionInitialized() { }
+
+  static void Extract(string assetPath) { }
 #endif
 }

@@ -51,12 +51,20 @@ public class GameBuilderMenu : UnityEditor.Build.IPreprocessBuildWithReport
     }
   }
 
+  static UnityEditor.Build.OSArchitecture GetStandaloneArchitecture()
+  {
+    // Unity 6 removed the old macOS standalone user build settings class;
+    // the standalone architecture now lives in PlayerSettings as an int
+    // that carries the OSArchitecture value.
+    return (UnityEditor.Build.OSArchitecture)PlayerSettings.GetArchitecture(BuildTargetGroup.Standalone);
+  }
+
   static bool SupportsBundledMacOSV8(BuildTarget target)
   {
     if (target != BuildTarget.StandaloneOSX) return true;
 
     MacOSV8Architectures bundledArchitectures = GetBundledMacOSV8Architectures();
-    switch (UnityEditor.OSXStandalone.UserBuildSettings.architecture.ToString())
+    switch (GetStandaloneArchitecture().ToString())
     {
       case "x64":
         return (bundledArchitectures & MacOSV8Architectures.X64) != 0;
@@ -65,6 +73,7 @@ public class GameBuilderMenu : UnityEditor.Build.IPreprocessBuildWithReport
         return (bundledArchitectures & MacOSV8Architectures.Arm64) != 0;
       case "Universal":
       case "universal":
+      case "x64ARM64":
         return (bundledArchitectures & (MacOSV8Architectures.X64 | MacOSV8Architectures.Arm64)) ==
           (MacOSV8Architectures.X64 | MacOSV8Architectures.Arm64);
       default:
@@ -194,15 +203,15 @@ public class GameBuilderMenu : UnityEditor.Build.IPreprocessBuildWithReport
       throw new System.InvalidOperationException("Select the macOS Standalone build target before building for Intel (Rosetta).");
     }
 
-    UnityEditor.Build.OSArchitecture previousArchitecture = UnityEditor.OSXStandalone.UserBuildSettings.architecture;
+    int previousArchitecture = PlayerSettings.GetArchitecture(BuildTargetGroup.Standalone);
     try
     {
-      UnityEditor.OSXStandalone.UserBuildSettings.architecture = UnityEditor.Build.OSArchitecture.x64;
+      PlayerSettings.SetArchitecture(BuildTargetGroup.Standalone, (int)UnityEditor.Build.OSArchitecture.x64);
       BuildInternal(Path.GetFullPath("./build_output_macos_intel_rosetta"), 0);
     }
     finally
     {
-      UnityEditor.OSXStandalone.UserBuildSettings.architecture = previousArchitecture;
+      PlayerSettings.SetArchitecture(BuildTargetGroup.Standalone, previousArchitecture);
     }
   }
 

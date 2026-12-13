@@ -131,12 +131,6 @@ public sealed class DirectHostDiscovery : MonoBehaviour
     AcquireAndroidMulticastLock();
   }
 
-  void OnDestroy()
-  {
-    ReleaseAndroidMulticastLock();
-    if (instance == this) instance = null;
-  }
-
   static void AcquireAndroidMulticastLock()
   {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -640,6 +634,7 @@ public sealed class DirectHostDiscovery : MonoBehaviour
 
   void OnDestroy()
   {
+    ReleaseAndroidMulticastLock();
     if (instance == this) instance = null;
     CloseSocket(ref discoverySocket);
     CloseSocket(ref broadcastSocket);

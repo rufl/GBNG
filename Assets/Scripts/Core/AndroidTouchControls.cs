@@ -16,6 +16,7 @@ public sealed class AndroidTouchControls : MonoBehaviour
   readonly Dictionary<int, Vector2> cameraTouchPositions = new Dictionary<int, Vector2>();
   bool cameraGestureActive;
   float previousPinchDistance;
+  int lookFingerId = -1;
   static Sprite circleSprite;
   static Texture2D circleTexture;
 
@@ -120,9 +121,11 @@ public sealed class AndroidTouchControls : MonoBehaviour
     if (active)
     {
       Vector2 centroid = (firstPosition + secondPosition) * 0.5f;
+      Vector2 previousFirst = Vector2.zero;
+      Vector2 previousSecond = Vector2.zero;
       bool hadPreviousPositions =
-        cameraTouchPositions.TryGetValue(firstId, out Vector2 previousFirst) &&
-        cameraTouchPositions.TryGetValue(secondId, out Vector2 previousSecond);
+        cameraTouchPositions.TryGetValue(firstId, out previousFirst) &&
+        cameraTouchPositions.TryGetValue(secondId, out previousSecond);
       float distance = Vector2.Distance(firstPosition, secondPosition);
       if (cameraGestureActive && hadPreviousPositions)
       {

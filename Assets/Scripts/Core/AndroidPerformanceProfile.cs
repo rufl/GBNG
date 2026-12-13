@@ -40,7 +40,7 @@ public static class AndroidPerformanceProfile
     }
     else if (tier == 1)
     {
-      QualitySettings.shadows = ShadowQuality.AllShadows;
+      QualitySettings.shadows = ShadowQuality.All;
       QualitySettings.shadowResolution = ShadowResolution.Medium;
       QualitySettings.shadowDistance = 40f;
       QualitySettings.shadowCascades = 2;
@@ -54,7 +54,7 @@ public static class AndroidPerformanceProfile
     }
     else
     {
-      QualitySettings.shadows = ShadowQuality.AllShadows;
+      QualitySettings.shadows = ShadowQuality.All;
       QualitySettings.shadowResolution = ShadowResolution.High;
       QualitySettings.shadowDistance = 80f;
       QualitySettings.shadowCascades = 4;
