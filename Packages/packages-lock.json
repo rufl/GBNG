@@ -6,13 +6,6 @@
       "source": "embedded",
       "dependencies": {}
     },
-    "com.donghok.meshimporter": {
-      "version": "https://github.com/eastskykang/UnityMeshImporter.git#d3b2be29d6eec3a8a05799001acaa38c37e6a596",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {},
-      "hash": "d3b2be29d6eec3a8a05799001acaa38c37e6a596"
-    },
     "com.rlabrecque.steamworks.net": {
       "version": "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0",
       "depth": 0,

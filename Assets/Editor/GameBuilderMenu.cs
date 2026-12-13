@@ -254,8 +254,23 @@ public class GameBuilderMenu : UnityEditor.Build.IPreprocessBuildWithReport
       case BuildTarget.StandaloneLinux64:
         exeName = "Game Builder.x86_64";
         break;
+      case BuildTarget.Android:
+        exeName = "GameBuilder.apk";
+        break;
       default:
         throw new System.Exception($"Unsupported build target: {target}");
+    }
+
+    if (target == BuildTarget.Android)
+    {
+      PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+      // Unity 6 reads the build architecture from per-target settings
+      // (1 = ARM64); without it the Android build fails fast with
+      // "Target architecture not specified". The legacy Mono scripting
+      // backend (serialized as Android: 0) triggers the same failure and
+      // is no longer supported on Android, so force IL2CPP as well.
+      PlayerSettings.SetArchitecture(UnityEditor.Build.NamedBuildTarget.Android, 1);
+      PlayerSettings.SetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
     }
 
     string buildTargetPath = Path.Combine(outDir, exeName);
