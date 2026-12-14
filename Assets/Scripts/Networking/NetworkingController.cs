@@ -2341,6 +2341,25 @@ public class NetworkingController : Photon.PunBehaviour
 
   void MasterClientInit()
   {
+    try
+    {
+      MasterClientInitImpl();
+    }
+    catch (System.Exception e)
+    {
+      // Without this, a failed load left the main-scene LOADING screen up
+      // forever with no error shown.
+      Util.LogError($"Failed to load game: {e}");
+      if (loadingScreen != null)
+      {
+        loadingScreen.Hide();
+      }
+      OnFatalError($"Failed to load game:\n{e.Message}");
+    }
+  }
+
+  void MasterClientInitImpl()
+  {
     SaveGameToLoad saveGameToLoad = FindObjectOfType<SaveGameToLoad>();
     string bundleId = GameBuilderApplication.CurrentGameOptions.bundleIdToLoad;
 
@@ -2443,9 +2462,27 @@ public class NetworkingController : Photon.PunBehaviour
 
     int totalDownloads = 1;
     int totalChunks = 1;
+    float waitStart = Time.realtimeSinceStartup;
+    float nextWaitLog = waitStart + 5f;
+    // Terrain/asset waits have wedged permanently on Android before. Start
+    // playing anyway after a generous timeout rather than trapping the
+    // player on the loading screen; remaining resources keep loading in
+    // the background. The periodic log identifies which wait is stuck.
+    const float LOADING_TIMEOUT_SECONDS = 120f;
 
     while (IsLoadingResources())
     {
+      if (Time.realtimeSinceStartup - waitStart > LOADING_TIMEOUT_SECONDS)
+      {
+        Util.LogError($"LoadingSequence timed out waiting for resources: downloads={assetCache.GetNumActiveDownloads()} importantChunks={terrain.GetNumImportantChunksRemaining()} steadyState={terrain.HasReachedSteadyState()}");
+        startPlaying();
+        yield break;
+      }
+      if (Time.realtimeSinceStartup >= nextWaitLog)
+      {
+        nextWaitLog = Time.realtimeSinceStartup + 5f;
+        Util.Log($"LoadingSequence still waiting: downloads={assetCache.GetNumActiveDownloads()} importantChunks={terrain.GetNumImportantChunksRemaining()} steadyState={terrain.HasReachedSteadyState()}");
+      }
       // We compute the # of total downloads in this weird and very approximate way,
       // but it's not like progress bars ever tell the truth anyway.
       // This is necessary because not all downloads may be immediately queueud.

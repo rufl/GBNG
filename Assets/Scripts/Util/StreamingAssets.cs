@@ -130,7 +130,15 @@ public static class StreamingAssets
   static void Extract(string assetPath)
   {
     string destinationPath = Path.Combine(CacheRoot, ToLocalPath(assetPath));
-    string[] entries = assetManager.Call<string[]>("list", assetPath);
+    string[] entries = null;
+    try
+    {
+      entries = assetManager.Call<string[]>("list", assetPath);
+    }
+    catch (Exception e)
+    {
+      Debug.LogError($"StreamingAssets: list('{assetPath}') failed, treating as file: {e.Message}");
+    }
     if (entries != null && entries.Length > 0)
     {
       Directory.CreateDirectory(destinationPath);
@@ -146,9 +154,11 @@ public static class StreamingAssets
     {
       input = assetManager.Call<AndroidJavaObject>("open", assetPath);
     }
-    catch (Exception)
+    catch (Exception e)
     {
-      Directory.CreateDirectory(destinationPath);
+      // Do not create a directory at a file's destination: callers then try
+      // to read the directory as a file and fail with a confusing error.
+      Debug.LogError($"StreamingAssets: could not open '{assetPath}' from APK: {e.Message}");
       return;
     }
 

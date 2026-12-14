@@ -118,6 +118,17 @@ public class LoadingScreen : MonoBehaviour
     Show();
     yield return null;
     yield return null;
-    actuallyLoad();
+    try
+    {
+      actuallyLoad();
+    }
+    catch (System.Exception e)
+    {
+      // A thrown load used to kill this coroutine and leave the loading
+      // screen up forever. Surface the failure instead.
+      Debug.LogError($"Failed to load: {e}");
+      statusText.text = $"Failed to load:\n{e.Message}";
+      SetCancelButton("OK", () => Hide());
+    }
   }
 }

@@ -449,13 +449,22 @@ public class AssetCache : MonoBehaviour
     {
       WWW request = new WWW(asset.url);
       yield return request;
-      Debug.Assert(request.isDone);
-      GameObject renderable = Instantiate(cache.imageRenderablePrefab);
-      RuntimeModelResourceSet ownedResources = AssetCache.CreateImageMaterialResources(
-        renderable.GetComponentInChildren<Renderer>(), request.texture);
-
       string uri = asset.GetUri();
-      cache.CreateCacheEntry(uri, renderable, request.texture, ownedResources);
+      try
+      {
+        Debug.Assert(request.isDone);
+        GameObject renderable = Instantiate(cache.imageRenderablePrefab);
+        RuntimeModelResourceSet ownedResources = AssetCache.CreateImageMaterialResources(
+          renderable.GetComponentInChildren<Renderer>(), request.texture);
+        cache.CreateCacheEntry(uri, renderable, request.texture, ownedResources);
+      }
+      catch (System.Exception e)
+      {
+        // Must still flush waiters below, or the download count never drops
+        // and the loading screen waits forever.
+        Util.LogError($"Could not load image '{asset.url}': {e.Message}");
+        cache.CreateCacheEntry(uri, CreateMissingAssetPlaceholder(), null);
+      }
 
       cache.downloadedImageAttributions.Add(string.IsNullOrEmpty(asset.attribution) ? asset.url : asset.attribution);
     }
@@ -464,8 +473,14 @@ public class AssetCache : MonoBehaviour
     {
       ResourceRequest request = Resources.LoadAsync<GameObject>(asset.resourcePath);
       yield return request;
-      Debug.Assert(request.isDone);
-      Debug.Assert(request.asset != null, $"Failed to load builtin asset resource {asset.resourcePath}");
+      if (request.asset == null)
+      {
+        // Must still flush waiters, or the download count never drops and
+        // the loading screen waits forever.
+        Util.LogError($"Failed to load builtin asset resource {asset.resourcePath}");
+        cache.CreateCacheEntry(asset.GetUri(), CreateMissingAssetPlaceholder(), null);
+        yield break;
+      }
       GameObject loadedAsset = GameObject.Instantiate((GameObject)request.asset);
 
       string uri = asset.GetUri();
