@@ -106,11 +106,11 @@ public class SafBridgeActivity extends Activity {
         }
         if (requestCode != REQ_OPEN) return;
         if (resultCode != RESULT_OK || data == null) {
-            finishWith("cancelled", new ArrayList(), "");
+            finishWith("cancelled", new ArrayList<String>(), "");
             return;
         }
         try {
-            ArrayList uris = new ArrayList();
+            ArrayList<Uri> uris = new ArrayList<>();
             Uri single = data.getData();
             if (single != null) uris.add(single);
             if (data.getClipData() != null) {
@@ -120,9 +120,9 @@ public class SafBridgeActivity extends Activity {
                     if (item != null && !uris.contains(item)) uris.add(item);
                 }
             }
-            ArrayList paths = new ArrayList();
+            ArrayList<String> paths = new ArrayList<>();
             for (int i = 0; uris.size() > i; i++) {
-                String copied = copyToImports((Uri) uris.get(i));
+                String copied = copyToImports(uris.get(i));
                 if (copied != null) paths.add(copied);
             }
             if (paths.isEmpty()) {
@@ -137,7 +137,7 @@ public class SafBridgeActivity extends Activity {
 
     private void onDirectoryResult(int resultCode, Intent data) {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
-            finishWith("cancelled", new ArrayList(), "");
+            finishWith("cancelled", new ArrayList<String>(), "");
             return;
         }
         Uri treeUri = data.getData();
@@ -421,7 +421,7 @@ public class SafBridgeActivity extends Activity {
         return dir;
     }
 
-    private void finishWith(String state, ArrayList paths, String error) {
+    private void finishWith(String state, ArrayList<String> paths, String error) {
         try {
             File dir = importDir();
             StringBuilder sb = new StringBuilder();
@@ -448,6 +448,6 @@ public class SafBridgeActivity extends Activity {
 
     private void fail(Exception e) {
         Log.e(TAG, "SAF pick failed", e);
-        finishWith("error", new ArrayList(), String.valueOf(e.getMessage()));
+        finishWith("error", new ArrayList<String>(), String.valueOf(e.getMessage()));
     }
 }
