@@ -19,6 +19,14 @@ public class LocalFilePicker : MonoBehaviour
     SaveFile
   }
 
+  enum SafPendingOperation
+  {
+    None,
+    Files,
+    FolderImport,
+    FolderExport
+  }
+
   static LocalFilePicker instance;
 
   const float ROW_HEIGHT = 38f;
@@ -33,6 +41,7 @@ public class LocalFilePicker : MonoBehaviour
   float lastClickTime;
   Action<string[]> filesCallback;
   Action<string> pathCallback;
+  Action<bool> safExportCallback;
 
   GameObject canvasObject;
   RectTransform listContent;
@@ -62,6 +71,61 @@ public class LocalFilePicker : MonoBehaviour
     LocalFilePicker picker = GetInstance();
     picker.Begin(PickerMode.OpenFolder, title, initialDirectory, null, null,
       false, null, onSelected, null);
+  }
+
+  public static void ImportFolder(string title, string initialDirectory, Action<string> onSelected)
+  {
+    LocalFilePicker picker = GetInstance();
+#if UNITY_ANDROID && !UNITY_EDITOR
+    if (picker.TryBeginSafFolderImport(onSelected)) return;
+#endif
+    picker.Begin(PickerMode.OpenFolder, title, initialDirectory, null, null,
+      false, null, onSelected, null);
+  }
+
+  public static void ExportFolder(string title, string sourceDirectory, Action<bool> onCompleted)
+  {
+    LocalFilePicker picker = GetInstance();
+#if UNITY_ANDROID && !UNITY_EDITOR
+    if (picker.TryBeginSafFolderExport(sourceDirectory, onCompleted)) return;
+#endif
+    picker.Begin(PickerMode.OpenFolder, title, null, null, null, false, null, destination =>
+    {
+      if (string.IsNullOrEmpty(destination))
+      {
+        if (onCompleted != null) onCompleted(false);
+        return;
+      }
+      try
+      {
+        CopyDirectoryContents(sourceDirectory, destination);
+        if (onCompleted != null) onCompleted(true);
+      }
+      catch (Exception exception)
+      {
+        Debug.LogError("[LocalFilePicker] folder export failed: " + exception.Message);
+        if (onCompleted != null) onCompleted(false);
+      }
+    }, null);
+  }
+
+  static void CopyDirectoryContents(string sourceDirectory, string destinationDirectory)
+  {
+    if (!Directory.Exists(sourceDirectory)) throw new DirectoryNotFoundException(sourceDirectory);
+    Directory.CreateDirectory(destinationDirectory);
+    foreach (string sourceFile in Directory.GetFiles(sourceDirectory))
+    {
+      string destinationFile = Path.Combine(destinationDirectory, Path.GetFileName(sourceFile));
+      if (File.Exists(destinationFile)) throw new IOException("File already exists: " + destinationFile);
+      File.Copy(sourceFile, destinationFile);
+    }
+    foreach (string childDirectory in Directory.GetDirectories(sourceDirectory))
+    {
+      string destinationChild = Path.Combine(destinationDirectory, Path.GetFileName(childDirectory));
+      if (Directory.Exists(destinationChild) || File.Exists(destinationChild))
+        throw new IOException("A destination item already exists: " + destinationChild);
+      CopyDirectoryContents(childDirectory, destinationChild);
+    }
   }
 
   public static void SaveFile(string title, string initialDirectory, string defaultFileName,
@@ -97,15 +161,45 @@ public class LocalFilePicker : MonoBehaviour
   }
 
   bool safPending;
+  SafPendingOperation safOperation;
 
   bool TryBeginSafOpen(string[] allowedExtensions, bool allowMultiple, Action<string[]> onSelected)
   {
-    if (canvasObject != null) CancelCurrent();
+    if (canvasObject != null || safPending) CancelCurrent();
+    extensions = NormalizeExtensions(allowedExtensions);
     if (!SafPickerBridge.TryOpenDocuments(allowedExtensions, allowMultiple)) return false;
     safPending = true;
+    safOperation = SafPendingOperation.Files;
     mode = PickerMode.OpenFiles;
     filesCallback = onSelected;
     pathCallback = null;
+    safExportCallback = null;
+    return true;
+  }
+
+  bool TryBeginSafFolderImport(Action<string> onSelected)
+  {
+    if (canvasObject != null || safPending) CancelCurrent();
+    if (!SafPickerBridge.TryOpenDirectory("import", null)) return false;
+    safPending = true;
+    safOperation = SafPendingOperation.FolderImport;
+    mode = PickerMode.OpenFolder;
+    filesCallback = null;
+    pathCallback = onSelected;
+    safExportCallback = null;
+    return true;
+  }
+
+  bool TryBeginSafFolderExport(string sourceDirectory, Action<bool> onCompleted)
+  {
+    if (canvasObject != null || safPending) CancelCurrent();
+    if (!SafPickerBridge.TryOpenDirectory("export", sourceDirectory)) return false;
+    safPending = true;
+    safOperation = SafPendingOperation.FolderExport;
+    mode = PickerMode.OpenFolder;
+    filesCallback = null;
+    pathCallback = null;
+    safExportCallback = onCompleted;
     return true;
   }
 
@@ -115,21 +209,56 @@ public class LocalFilePicker : MonoBehaviour
     string error;
     int state = SafPickerBridge.Poll(out paths, out error);
     if (state == 0) return;
+    SafPendingOperation completedOperation = safOperation;
     safPending = false;
+    safOperation = SafPendingOperation.None;
     if (state == 3 && !string.IsNullOrEmpty(error))
     {
-      Debug.LogError("[LocalFilePicker] SAF pick failed: " + error);
+      Debug.LogError("[LocalFilePicker] SAF operation failed: " + error);
     }
-    if (state == 1) FinishFiles(paths);
-    else FinishFiles(null);
+
+    if (completedOperation == SafPendingOperation.Files)
+    {
+      if (state != 1)
+      {
+        FinishFiles(null);
+        return;
+      }
+      List<string> accepted = new List<string>();
+      for (int i = 0; paths != null && paths.Length > i; i++)
+      {
+        if (FileMatchesFilters(paths[i], extensions)) accepted.Add(paths[i]);
+        else SafPickerBridge.DeleteImportedPath(paths[i]);
+      }
+      FinishFiles(accepted.Count > 0 ? accepted.ToArray() : null);
+      return;
+    }
+
+    if (completedOperation == SafPendingOperation.FolderImport)
+    {
+      FinishPath(state == 1 && paths != null && paths.Length > 0 ? paths[0] : null);
+      return;
+    }
+
+    if (completedOperation == SafPendingOperation.FolderExport)
+    {
+      Action<bool> callback = safExportCallback;
+      safExportCallback = null;
+      filesCallback = null;
+      pathCallback = null;
+      CloseDialog();
+      if (callback != null) callback(state == 1);
+    }
   }
 
   void Begin(PickerMode newMode, string title, string initialPath, string[] allowedExtensions,
     string extension, bool allowMultiple, Action<string[]> onFiles, Action<string> onPath,
     string defaultFileName)
   {
-    if (canvasObject != null) CancelCurrent();
+    if (canvasObject != null || safPending) CancelCurrent();
     safPending = false;
+    safOperation = SafPendingOperation.None;
+    safExportCallback = null;
 
     mode = newMode;
     allowMultipleSelection = allowMultiple;
@@ -812,14 +941,28 @@ public class LocalFilePicker : MonoBehaviour
 
   void CancelCurrent()
   {
+    bool wasSafExport = safPending && safOperation == SafPendingOperation.FolderExport;
+    Action<bool> exportCallback = wasSafExport ? safExportCallback : null;
     safPending = false;
-    if (mode == PickerMode.OpenFiles) FinishFiles(null);
+    safOperation = SafPendingOperation.None;
+    safExportCallback = null;
+    if (wasSafExport)
+    {
+      filesCallback = null;
+      pathCallback = null;
+      CloseDialog();
+      if (exportCallback != null) exportCallback(false);
+    }
+    else if (mode == PickerMode.OpenFiles) FinishFiles(null);
     else FinishPath(null);
   }
 
   void FinishFiles(string[] result)
   {
     Action<string[]> callback = filesCallback;
+    safPending = false;
+    safOperation = SafPendingOperation.None;
+    safExportCallback = null;
     filesCallback = null;
     pathCallback = null;
     CloseDialog();
@@ -829,6 +972,9 @@ public class LocalFilePicker : MonoBehaviour
   void FinishPath(string result)
   {
     Action<string> callback = pathCallback;
+    safPending = false;
+    safOperation = SafPendingOperation.None;
+    safExportCallback = null;
     filesCallback = null;
     pathCallback = null;
     CloseDialog();

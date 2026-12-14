@@ -23,6 +23,19 @@ public class SafBridge {
             activity.startActivity(intent);
         } catch (Exception e) {
             Log.e(TAG, "launch failed", e);
+            throw new IllegalStateException("Could not launch document picker.", e);
+        }
+    }
+
+    public static void openDirectory(Activity activity, String mode, String sourcePath) {
+        try {
+            Intent intent = new Intent(activity, SafBridgeActivity.class);
+            intent.putExtra("mode", mode);
+            intent.putExtra("sourcePath", sourcePath);
+            activity.startActivity(intent);
+        } catch (Exception e) {
+            Log.e(TAG, "directory picker launch failed", e);
+            throw new IllegalStateException("Could not launch directory picker.", e);
         }
     }
 

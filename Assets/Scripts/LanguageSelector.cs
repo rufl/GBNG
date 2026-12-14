@@ -240,17 +240,7 @@ public sealed class LanguageSelector : MonoBehaviour
       Localization.BritishEnglishLocale,
       Localization.SpanishLocale,
       Localization.EuropeanPortugueseLocale,
-      Localization.PortugueseLocale,
-      Localization.GermanLocale,
-      Localization.ItalianLocale,
-      Localization.FrenchLocale,
-      Localization.SimplifiedChineseLocale,
-      Localization.JapaneseLocale,
-      Localization.KoreanLocale,
-      Localization.PolishLocale,
-      Localization.RussianLocale,
-      Localization.TurkishLocale,
-      Localization.DutchLocale
+      Localization.PortugueseLocale
     };
     int current = Array.IndexOf(locales, Localization.CurrentLocale);
     Localization.SetLocale(locales[(current + 1 + locales.Length) % locales.Length]);

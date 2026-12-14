@@ -249,12 +249,39 @@ public class CreationLibrarySidebar : Sidebar
   private void ExportToDisk(ActorPrefab prefab)
   {
     string prefabId = prefab.GetId();
-    LocalFilePicker.OpenFolder("Select save location", null, path =>
+    string stagingDirectory = Path.Combine(Application.temporaryCachePath,
+      "ActorExports", System.Guid.NewGuid().ToString("N"));
+    try
     {
-      if (string.IsNullOrEmpty(path)) return;
-      sceneActorLibrary.WritePrefabToDir(prefabId, path);
-      popups.Show("Actor exported!", "Ok");
+      Directory.CreateDirectory(stagingDirectory);
+      sceneActorLibrary.WritePrefabToDir(prefabId, stagingDirectory);
+    }
+    catch (System.Exception exception)
+    {
+      DeleteExportStagingDirectory(stagingDirectory);
+      Debug.LogError("[CreationLibrarySidebar] actor export staging failed: " + exception.Message);
+      popups.Show("Actor export failed.", "Ok");
+      return;
+    }
+
+    LocalFilePicker.ExportFolder("Select save location", stagingDirectory, exported =>
+    {
+      DeleteExportStagingDirectory(stagingDirectory);
+      if (exported) popups.Show("Actor exported!", "Ok");
     });
+  }
+
+  static void DeleteExportStagingDirectory(string path)
+  {
+    try
+    {
+      if (Directory.Exists(path)) Directory.Delete(path, true);
+    }
+    catch (System.Exception exception)
+    {
+      Debug.LogWarning("[CreationLibrarySidebar] could not remove export staging folder: " +
+        exception.Message);
+    }
   }
 
   [CommandTerminal.RegisterCommand(Help = "Import actor by path")]
@@ -275,9 +302,17 @@ public class CreationLibrarySidebar : Sidebar
 
   private void ImportFromDisk()
   {
-    LocalFilePicker.OpenFolder("Import from folder", null, path =>
+    LocalFilePicker.ImportFolder("Import from folder", null, path =>
     {
-      if (!string.IsNullOrEmpty(path)) ImportFromPath(path);
+      if (string.IsNullOrEmpty(path)) return;
+      try
+      {
+        ImportFromPath(path);
+      }
+      finally
+      {
+        SafPickerBridge.DeleteImportedPath(path);
+      }
     });
   }
 

@@ -206,18 +206,21 @@ public class InputControl : MonoBehaviour
 
   public void AddTouchLookDelta(Vector2 value)
   {
+    if (touchLookFrame != Time.frameCount) touchLookDelta = Vector2.zero;
     touchLookDelta += value;
     touchLookFrame = Time.frameCount;
   }
 
   public void AddTouchMouseDelta(Vector2 value)
   {
+    if (touchMouseFrame != Time.frameCount) touchMouseDelta = Vector2.zero;
     touchMouseDelta += value;
     touchMouseFrame = Time.frameCount;
   }
 
   public void AddTouchZoomDelta(float value)
   {
+    if (touchZoomFrame != Time.frameCount) touchZoomDelta = 0f;
     touchZoomDelta += value;
     touchZoomFrame = Time.frameCount;
   }

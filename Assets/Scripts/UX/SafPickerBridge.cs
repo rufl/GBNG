@@ -7,10 +7,10 @@ using UnityEngine;
 /// <summary>
 /// Bridges LocalFilePicker to the Android Storage Access Framework through
 /// the SafBridgeActivity Java trampoline (Assets/Plugins/Android/java).
-/// The trampoline copies picked documents into
-/// persistentDataPath/SafImports and drops a saf-result.txt state file that
-/// Poll reads. TryOpenDocuments returns false off Android or when the Java
-/// bridge is unavailable, so the caller falls back to the in-app picker.
+/// The trampoline copies picked files and imported folders into
+/// persistentDataPath/SafImports and reports completion through saf-result.txt.
+/// The TryOpen methods return false off Android or when the Java bridge is
+/// unavailable, so the caller can use the in-app picker as a fallback.
 /// </summary>
 public static class SafPickerBridge
 {
@@ -57,7 +57,67 @@ public static class SafPickerBridge
 #endif
   }
 
-  // 0 = pending, 1 = done (paths set), 2 = cancelled, 3 = error (error set).
+  public static bool TryOpenDirectory(string mode, string sourcePath)
+  {
+#if UNITY_ANDROID && !UNITY_EDITOR
+    if (mode != "import" && mode != "export") return false;
+    if (mode == "export" && string.IsNullOrEmpty(sourcePath)) return false;
+    try
+    {
+      string resultPath = ResultFilePath;
+      if (File.Exists(resultPath)) File.Delete(resultPath);
+
+      AndroidJavaClass playerClass = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+      AndroidJavaObject activity = playerClass.GetStatic<AndroidJavaObject>("currentActivity");
+      if (activity == null)
+      {
+        playerClass.Dispose();
+        return false;
+      }
+
+      AndroidJavaClass bridge = new AndroidJavaClass(BridgeClass);
+      bridge.CallStatic("openDirectory", activity, mode, sourcePath ?? string.Empty);
+      activity.Dispose();
+      bridge.Dispose();
+      playerClass.Dispose();
+      return true;
+    }
+    catch (Exception exception)
+    {
+      Debug.LogError("[SafPickerBridge] directory picker launch failed: " + exception.Message);
+      return false;
+    }
+#else
+    return false;
+#endif
+  }
+
+  /// <summary>Deletes an imported SAF staging file or directory inside SafImports.</summary>
+  public static void DeleteImportedPath(string path)
+  {
+    if (string.IsNullOrWhiteSpace(path)) return;
+    try
+    {
+      string root = Path.GetFullPath(Path.Combine(Application.persistentDataPath, ImportDirName))
+        .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+      string fullPath = Path.GetFullPath(path);
+      string prefix = root + Path.DirectorySeparatorChar;
+      if (!fullPath.StartsWith(prefix, StringComparison.Ordinal) ||
+          string.Equals(fullPath, ResultFilePath, StringComparison.Ordinal))
+      {
+        return;
+      }
+
+      if (File.Exists(fullPath)) File.Delete(fullPath);
+      else if (Directory.Exists(fullPath)) Directory.Delete(fullPath, true);
+    }
+    catch (Exception exception)
+    {
+      Debug.LogWarning("[SafPickerBridge] could not remove imported staging path: " + exception.Message);
+    }
+  }
+
+  // 0 = pending, 1 = done (paths may be empty for directory export), 2 = cancelled, 3 = error.
   public static int Poll(out string[] paths, out string error)
   {
     paths = new string[0];
@@ -125,7 +185,6 @@ public static class SafPickerBridge
       case ".ogg": return "audio/ogg";
       case ".mp3": return "audio/mpeg";
       case ".flac": return "audio/flac";
-      case ".voos": return "application/octet-stream";
       default: return null;
     }
   }

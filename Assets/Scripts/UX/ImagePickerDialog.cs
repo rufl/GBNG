@@ -136,12 +136,14 @@ public class ImagePickerDialog : MonoBehaviour
     if (fullPath.IsNullOrEmpty()) return;
     if (!File.Exists(fullPath))
     {
+      SafPickerBridge.DeleteImportedPath(fullPath);
       popups.Show("File does not exist: " + fullPath, "OK", () => { });
       return;
     }
     long size = new FileInfo(fullPath).Length;
     if (size > IMAGE_FILE_SIZE_LIMIT)
     {
+      SafPickerBridge.DeleteImportedPath(fullPath);
       popups.Show("That file is too big (" + size + " bytes). The limit is " + IMAGE_FILE_SIZE_LIMIT + " bytes", "OK", () => { });
       return;
     }
@@ -151,7 +153,20 @@ public class ImagePickerDialog : MonoBehaviour
     name = string.IsNullOrEmpty(name) ? "Untitled image" : name;
     pleaseWait.SetActive(true);
     string tempDir = Util.CreateTempDirectory();
-    File.Copy(fullPath, Path.Combine(tempDir, "image" + ext));
+    try
+    {
+      File.Copy(fullPath, Path.Combine(tempDir, "image" + ext));
+    }
+    catch (System.Exception exception)
+    {
+      pleaseWait.SetActive(false);
+      popups.Show("Could not stage image: " + exception.Message, "OK", () => { });
+      return;
+    }
+    finally
+    {
+      SafPickerBridge.DeleteImportedPath(fullPath);
+    }
 
     workshopAssetSource.Put(tempDir, name, name, GameBuilder.SteamUtil.GameBuilderTags.Image, null, null, OnWorkshopUploadComplete);
   }

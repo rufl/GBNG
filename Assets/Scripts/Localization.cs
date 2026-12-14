@@ -128,18 +128,17 @@ public static class Localization
                         : currentLocale == RussianLocale ? russian
                           : currentLocale == TurkishLocale ? turkish
                             : currentLocale == DutchLocale ? dutch : english;
-    return catalog.TryGetValue(key, out string translated) ? translated : key;
+    if (catalog.TryGetValue(key, out string translated)) return translated;
+    return english != null && english.TryGetValue(key, out string fallback) ? fallback : key;
 
   }
   static bool IsSupported(string locale)
   {
+    // Only expose locales with meaningful catalog coverage. The remaining
+    // JSON files stay in Resources for completion, but are not selectable yet.
     return locale == EnglishLocale || locale == BritishEnglishLocale
       || locale == PortugueseLocale || locale == EuropeanPortugueseLocale
-      || locale == SpanishLocale || locale == GermanLocale || locale == ItalianLocale
-      || locale == FrenchLocale || locale == SimplifiedChineseLocale
-      || locale == JapaneseLocale || locale == KoreanLocale
-      || locale == PolishLocale || locale == RussianLocale
-      || locale == TurkishLocale || locale == DutchLocale;
+      || locale == SpanishLocale;
 
   }
   static void Initialize()
@@ -151,16 +150,6 @@ public static class Localization
     var loadedPortuguese = LoadCatalog(PortugueseLocale, out string portugueseError);
     var loadedEuropeanPortuguese = LoadCatalog(EuropeanPortugueseLocale, out string europeanPortugueseError);
     var loadedSpanish = LoadCatalog(SpanishLocale, out string spanishError);
-    var loadedGerman = LoadCatalog(GermanLocale, out string germanError);
-    var loadedItalian = LoadCatalog(ItalianLocale, out string italianError);
-    var loadedFrench = LoadCatalog(FrenchLocale, out string frenchError);
-    var loadedSimplifiedChinese = LoadCatalog(SimplifiedChineseLocale, out string simplifiedChineseError);
-    var loadedJapanese = LoadCatalog(JapaneseLocale, out string japaneseError);
-    var loadedKorean = LoadCatalog(KoreanLocale, out string koreanError);
-    var loadedPolish = LoadCatalog(PolishLocale, out string polishError);
-    var loadedRussian = LoadCatalog(RussianLocale, out string russianError);
-    var loadedTurkish = LoadCatalog(TurkishLocale, out string turkishError);
-    var loadedDutch = LoadCatalog(DutchLocale, out string dutchError);
     var reverse = new Dictionary<string, string>(loadedEnglish.Count, StringComparer.Ordinal);
     foreach (var entry in loadedEnglish)
     {
@@ -175,24 +164,15 @@ public static class Localization
     }
 
     string savedLocale = PlayerPrefs.GetString(LocalePreference, "");
-    currentLocale = IsSupported(savedLocale)
-      ? savedLocale
-      : Application.systemLanguage == SystemLanguage.Portuguese ? PortugueseLocale : EnglishLocale;
+    string systemLocale = Application.systemLanguage == SystemLanguage.Portuguese ? PortugueseLocale
+      : Application.systemLanguage == SystemLanguage.Spanish ? SpanishLocale
+        : EnglishLocale;
+    currentLocale = IsSupported(savedLocale) ? savedLocale : systemLocale;
     english = loadedEnglish;
     britishEnglish = loadedBritishEnglish;
     portuguese = loadedPortuguese;
     europeanPortuguese = loadedEuropeanPortuguese;
     spanish = loadedSpanish;
-    german = loadedGerman;
-    italian = loadedItalian;
-    french = loadedFrench;
-    simplifiedChinese = loadedSimplifiedChinese;
-    japanese = loadedJapanese;
-    korean = loadedKorean;
-    polish = loadedPolish;
-    russian = loadedRussian;
-    turkish = loadedTurkish;
-    dutch = loadedDutch;
     englishKeys = reverse;
     initialized = true;
 
@@ -203,16 +183,6 @@ public static class Localization
     if (portugueseError != null) Debug.LogWarning(portugueseError);
     if (europeanPortugueseError != null) Debug.LogWarning(europeanPortugueseError);
     if (spanishError != null) Debug.LogWarning(spanishError);
-    if (germanError != null) Debug.LogWarning(germanError);
-    if (italianError != null) Debug.LogWarning(italianError);
-    if (frenchError != null) Debug.LogWarning(frenchError);
-    if (simplifiedChineseError != null) Debug.LogWarning(simplifiedChineseError);
-    if (japaneseError != null) Debug.LogWarning(japaneseError);
-    if (koreanError != null) Debug.LogWarning(koreanError);
-    if (polishError != null) Debug.LogWarning(polishError);
-    if (russianError != null) Debug.LogWarning(russianError);
-    if (turkishError != null) Debug.LogWarning(turkishError);
-    if (dutchError != null) Debug.LogWarning(dutchError);
 
   }
   static Dictionary<string, string> LoadCatalog(string locale, out string error)

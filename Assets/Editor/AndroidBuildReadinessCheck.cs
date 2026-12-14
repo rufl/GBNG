@@ -89,9 +89,9 @@ public static class AndroidBuildReadinessCheck
     {
       details.AppendLine("ARM64 target is enabled.");
     }
-    if (35 > (int)PlayerSettings.Android.targetSdkVersion)
+    if (36 > (int)PlayerSettings.Android.targetSdkVersion)
     {
-      blockers.AppendLine("Android target SDK is below 35 (Play requirement for new apps).");
+      blockers.AppendLine("Android target SDK is below 36 (current Google Play submission requirement).");
     }
     else
     {

@@ -294,6 +294,7 @@ public class CreationLibrarySounds : MonoBehaviour
       if (!File.Exists(fullPath))
       {
         Debug.LogError("Audio file no longer exists: " + fullPath);
+        SafPickerBridge.DeleteImportedPath(fullPath);
         continue;
       }
 
@@ -302,6 +303,7 @@ public class CreationLibrarySounds : MonoBehaviour
       {
         // Should not happen; the picker filters these extensions.
         Debug.LogError("Invalid extension for audio file: " + ext);
+        SafPickerBridge.DeleteImportedPath(fullPath);
         continue;
       }
 
@@ -323,12 +325,25 @@ public class CreationLibrarySounds : MonoBehaviour
   {
     if (!proceed)
     {
+      SafPickerBridge.DeleteImportedPath(fullPath);
       return;
     }
     soundName = (soundName == null || soundName.Trim().Length == 0) ? "Untitled Sound" : soundName;
     string ext = Path.GetExtension(fullPath).ToLowerInvariant();
     string tempDir = Util.CreateTempDirectory();
-    File.Copy(fullPath, Path.Combine(tempDir, "audio" + ext));
+    try
+    {
+      File.Copy(fullPath, Path.Combine(tempDir, "audio" + ext));
+    }
+    catch (System.Exception exception)
+    {
+      Debug.LogError("Could not stage imported audio: " + exception.Message);
+      return;
+    }
+    finally
+    {
+      SafPickerBridge.DeleteImportedPath(fullPath);
+    }
 
     string id = System.Guid.NewGuid().ToString();
     ui.soundsList.noneText.gameObject.SetActive(false);
