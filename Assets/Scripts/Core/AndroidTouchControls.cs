@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 public sealed class AndroidTouchControls : MonoBehaviour
@@ -58,13 +59,9 @@ public sealed class AndroidTouchControls : MonoBehaviour
     CreateActionButton("JumpButton", "↑", "Jump", new Vector2(1, 0), new Vector2(-125, 145), 124);
     CreateActionButton("PrimaryActionButton", "A", "Action1", new Vector2(1, 0), new Vector2(-275, 95), 104);
     CreateActionButton("SecondaryActionButton", "B", "Action2", new Vector2(1, 0), new Vector2(-185, 265), 104);
+    CreateActionButton("SprintButton", "RUN", "Sprint", new Vector2(1, 0), new Vector2(-315, 245), 96);
 
-    if (EventSystem.current == null)
-    {
-      var eventSystem = new GameObject("AndroidTouchEventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-      eventSystem.transform.SetParent(transform, false);
-    }
-
+    EnsureInputModule();
     ApplySafeArea();
   }
 
@@ -116,7 +113,10 @@ public sealed class AndroidTouchControls : MonoBehaviour
       }
     }
 
-    bool active = editing && firstId >= 0 && secondId >= 0;
+    // Two-finger pan/pinch is useful while editing and for isometric play mode.
+    // First/third-person play mode uses the single-finger look gesture below.
+    bool panGestureSupported = editing || userMain.GetCameraView() == CameraView.Isometric;
+    bool active = panGestureSupported && firstId >= 0 && secondId >= 0;
     inputControl.SetTouchButton("MoveCamera", active);
     if (active)
     {
@@ -149,6 +149,24 @@ public sealed class AndroidTouchControls : MonoBehaviour
     if (firstId >= 0) cameraTouchPositions[firstId] = firstPosition;
     if (secondId >= 0) cameraTouchPositions[secondId] = secondPosition;
     cameraGestureActive = active;
+  }
+
+  void EnsureInputModule()
+  {
+    EventSystem eventSystem = EventSystem.current;
+    if (eventSystem == null)
+    {
+      var eventSystemObject = new GameObject("AndroidTouchEventSystem", typeof(EventSystem));
+      eventSystemObject.transform.SetParent(transform, false);
+      eventSystem = eventSystemObject.GetComponent<EventSystem>();
+    }
+
+    var legacyModule = eventSystem.GetComponent<StandaloneInputModule>();
+    if (legacyModule != null) legacyModule.enabled = false;
+
+    var inputModule = eventSystem.GetComponent<InputSystemUIInputModule>();
+    if (inputModule == null) inputModule = eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
+    inputModule.AssignDefaultActions();
   }
 
   void ApplySafeArea()
@@ -188,9 +206,9 @@ public sealed class AndroidTouchControls : MonoBehaviour
   void CreateJoystick()
   {
     RectTransform background = CreateImage("MoveJoystick", controlsRoot, new Vector2(0, 0), new Vector2(150, 150), 200,
-      new Color(0.05f, 0.05f, 0.05f, 0.38f), true);
+      new Color(0.02f, 0.03f, 0.05f, 0.62f), true);
     var knob = CreateImage("MoveKnob", background, new Vector2(0.5f, 0.5f), Vector2.zero, 84,
-      new Color(0.82f, 0.86f, 0.9f, 0.75f), false);
+      new Color(0.9f, 0.94f, 1f, 0.9f), false);
     var joystick = background.gameObject.AddComponent<AndroidTouchJoystick>();
     joystick.Configure(inputControl, knob);
   }
@@ -198,7 +216,7 @@ public sealed class AndroidTouchControls : MonoBehaviour
   void CreateActionButton(string name, string label, string action, Vector2 anchor, Vector2 position, float size)
   {
     RectTransform rect = CreateImage(name, controlsRoot, anchor, position, size,
-      new Color(0.16f, 0.24f, 0.34f, 0.58f), true);
+      new Color(0.08f, 0.18f, 0.3f, 0.78f), true);
     Image image = rect.GetComponent<Image>();
     var button = rect.gameObject.AddComponent<Button>();
     button.targetGraphic = image;
@@ -215,8 +233,11 @@ public sealed class AndroidTouchControls : MonoBehaviour
     var text = labelObject.GetComponent<TextMeshProUGUI>();
     text.font = TMP_Settings.defaultFontAsset;
     text.text = label;
-    text.fontSize = size * 0.42f;
+    text.fontSize = size * 0.34f;
+    text.fontStyle = FontStyles.Bold;
     text.alignment = TextAlignmentOptions.Center;
+    text.outlineWidth = 0.22f;
+    text.outlineColor = new Color(0f, 0f, 0f, 0.9f);
     text.raycastTarget = false;
   }
 
@@ -234,6 +255,12 @@ public sealed class AndroidTouchControls : MonoBehaviour
     image.sprite = GetCircleSprite();
     image.color = color;
     image.raycastTarget = raycastTarget;
+    if (raycastTarget)
+    {
+      var outline = item.AddComponent<Outline>();
+      outline.effectColor = new Color(1f, 1f, 1f, 0.72f);
+      outline.effectDistance = new Vector2(2f, -2f);
+    }
     return rect;
   }
 
