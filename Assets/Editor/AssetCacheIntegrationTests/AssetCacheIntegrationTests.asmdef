@@ -1,7 +1,10 @@
 {
   "name": "GameBuilder.AssetCacheIntegrationTests",
   "rootNamespace": "",
-  "references": [],
+  "references": [
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
   "includePlatforms": [
     "Editor"
   ],
